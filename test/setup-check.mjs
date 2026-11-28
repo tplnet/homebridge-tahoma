@@ -37,6 +37,7 @@ await check('local: wrong token is reported', async () => {
     const result = await testConnection({ service: 'local', user: '127.0.0.1', password: 'wrong', tlsInsecure: true });
     assert.equal(result.ok, false);
     assert.match(result.message, /401|token/i);
+    assert.doesNotMatch(result.message, /^Connected/, 'no "Connected" with a wrong token');
 });
 await check('local: gateway/token aliases are accepted', async () => {
     const result = await testConnection({ service: 'local', gateway: '127.0.0.1', token: 'testtoken', tlsInsecure: true });

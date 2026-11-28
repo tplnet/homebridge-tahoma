@@ -51,7 +51,7 @@ The plugin settings have two tabs: **Settings** (the form) and **Connection**. *
 - The first gateway stays in `user` / `password`, so an existing configuration and its accessories are kept when you add a gateway.
 - With the **Somfy cloud** this is not needed: your account already includes all gateways of the installation, `additionalGateways` is ignored.
 
-**Two separate Somfy accounts** (e.g. two homes) need two configurations. The settings form manages one; add the second one in the JSON editor of the Homebridge UI (*Plugins* → *TaHoma* → ⋮ → *JSON Config*):
+**Two separate Somfy accounts** (e.g. two homes) need two configurations. In the plugin settings, *add a configuration* above the tabs; with several configurations a selection appears there – the form and the *Connection* tab show the selected one (*Remove this configuration* deletes it):
 
 - Give each configuration its own `name`, and never use the same gateway twice.
 - Run each configuration as a separate **child bridge** (Homebridge settings → *Bridges*). Homebridge does not load the same platform twice in one bridge – it reports that the platform "is configured multiple times".

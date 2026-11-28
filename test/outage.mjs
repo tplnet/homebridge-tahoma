@@ -43,13 +43,13 @@ check('connected and polling', logs.some((l) => l.includes('Connected to gateway
 gateway.kill();
 await sleep(6000);
 const during = logs.slice();
-check('outage logged once as a warning', during.filter((l) => l.startsWith('WARN') && l.includes('Gateway not reachable')).length === 1);
+check('outage logged once as a warning', during.filter((l) => l.startsWith('WARN') && /Gateway \S+ not reachable/.test(l)).length === 1);
 check('no error lines during the outage', !during.some((l) => l.startsWith('ERROR')));
 check('polling errors still in the debug log', during.some((l) => l.startsWith('DEBUG') && l.includes('Polling error')));
 
 gateway = await startGateway();
 await sleep(15000);
-check('recovery logged once', logs.filter((l) => l.includes('Gateway reachable again')).length === 1);
+check('recovery logged once', logs.filter((l) => /Gateway \S+ reachable again/.test(l)).length === 1);
 
 gateway.kill();
 client.removeAllListeners();

@@ -37,9 +37,12 @@ https.createServer({ key: fs.readFileSync(keyFile), cert: fs.readFileSync(certFi
       log(req.method, url, body, second ? '@127.0.0.2' : '');
     }
     const send = (code, obj) => { res.writeHead(code, {'Content-Type':'application/json'}); res.end(JSON.stringify(obj)); };
+    // Like a real gateway: the API version is answered without a valid token
+    if (url === '/apiVersion') return send(200, { protocolVersion: '2026.1.4-1' });
     if (req.headers.authorization !== 'Bearer ' + TOKEN) return send(401, { error: 'Not authenticated', errorCode: 'RESOURCE_ACCESS_DENIED' });
     if (url === '/apiVersion') return send(200, { protocolVersion: '2026.1.4-1' });
     if (url === '/setup/devices') return send(200, boxDevices);
+    if (url === '/setup/gateways') return send(200, [{ gatewayId: second ? '2222-3333-4444' : '1234-5678-9012' }]);
     if (url === '/events/register') return send(200, { id: 'listener-1' });
     if (url === '/test/expire-listener' && req.method === 'POST') {
       // Test hook: simulate a gateway restart (event listeners are gone)

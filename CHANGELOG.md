@@ -1,3 +1,14 @@
+## 3.1.0-beta.3 (2026-11-28)
+
+### Added
+
+- Plugin settings: **several configurations in the settings page again** (e.g. two separate Somfy accounts). Above the tabs: *Add configuration*, a selection of the configurations and *Remove this configuration*; the form and the *Connection* tab show the selected one. A configuration added in the JSON editor appears there as well
+
+### Changed
+
+- Log with several gateways: connection, outage, recovery and a rejected token name the gateway (with the PIN, e.g. "Connected to gateway 1234-5678-9012 at 192.168.1.10")
+- A wrong token is reported right away as "Token rejected by gateway …" – before, the plugin first reported "Connected" (the gateway answers the version request without a valid token). The message appears once instead of on every request
+
 ## 3.1.0-beta.2 (2026-11-28)
 
 ### Added

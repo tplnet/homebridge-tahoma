@@ -35,6 +35,8 @@ export default class LocalApiClient extends EventEmitter {
     private lastKnownAddress?: string;
     // True while the gateway is unreachable, to log the outage once instead of on every retry
     private outage = false;
+    // True after the gateway rejected the token, to log it once instead of on every request
+    private tokenRejected = false;
 
     constructor(private readonly log: ApiLogger, private readonly gateway: string, token: string, insecureTls = false) {
         super();
@@ -100,15 +102,18 @@ export default class LocalApiClient extends EventEmitter {
             });
         }
         this.baseUrl = 'https://' + host + ':8443/enduser-mobile-web/1/enduserAPI';
-        // Validate the connection and the token
+        // Validate the connection and the token: the gateway answers /apiVersion without a valid token as well,
+        // so check the token with a request that needs it before reporting the connection
         const version = await this.send('GET', '/apiVersion');
+        await this.send('GET', '/setup/gateways');
         if (this.byPin && IPV4_REGEXP.test(host)) {
             this.lastKnownAddress = host;
         }
+        const where = this.byPin ? this.gateway + ' at ' + host : host;
         if (!this.isConnected) {
-            this.log.info('Connected to gateway ' + host + ' (API version ' + (version?.protocolVersion ?? '?') + ')');
+            this.log.info('Connected to gateway ' + where + ' (API version ' + (version?.protocolVersion ?? '?') + ')');
         } else {
-            this.log.debug('Reconnected to gateway ' + host);
+            this.log.debug('Reconnected to gateway ' + where);
         }
     }
 
@@ -123,12 +128,17 @@ export default class LocalApiClient extends EventEmitter {
             const data = await this.send(method, path, body);
             if (this.outage) {
                 this.outage = false;
-                this.log.info('Gateway reachable again');
+                this.log.info('Gateway ' + this.gateway + ' reachable again');
             }
+            this.tokenRejected = false;
             return data;
         } catch (error: any) {
             if (error instanceof HttpError && error.status === 401) {
-                this.log.error('Token rejected by the gateway (401). Please check the token in the TaHoma app (Developer Mode).');
+                if (!this.tokenRejected) {
+                    this.tokenRejected = true;
+                    this.log.error('Token rejected by gateway ' + this.gateway + ' (401). Please check the token in the TaHoma app '
+                        + '(Developer Mode).');
+                }
                 this.connectPromise = undefined;
                 if (this.isConnected) {
                     this.isConnected = false;
@@ -140,7 +150,8 @@ export default class LocalApiClient extends EventEmitter {
             } else if (NETWORK_ERRORS.includes(error?.code)) {
                 if (!this.outage) {
                     this.outage = true;
-                    this.log.warn('Gateway not reachable (' + error.code + ') – it may be offline or restarting. Retrying...');
+                    this.log.warn('Gateway ' + this.gateway + ' not reachable (' + error.code + ') – it may be offline or restarting. '
+                        + 'Retrying...');
                 }
                 if (this.byPin) {
                     // The gateway IP may have changed (new DHCP lease): search it again on the next request
