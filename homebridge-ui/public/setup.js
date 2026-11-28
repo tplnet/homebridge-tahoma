@@ -99,3 +99,34 @@ export function describeInstallation(check) {
     const count = check?.devices ? ' – ' + check.devices.length + ' devices will appear in Apple Home (without the ones hidden in the settings)' : '';
     return { kind: 'success', title: 'Connection works' + count };
 }
+
+/** Unique name for a new configuration: "TaHoma 2", "TaHoma 3", … */
+export function newConfigName(configs) {
+    const names = new Set(configs.map((config) => String(config?.name ?? '').trim()));
+    let number = configs.length + 1;
+    while (names.has(DEFAULT_NAME + ' ' + number)) {
+        number++;
+    }
+    return DEFAULT_NAME + ' ' + number;
+}
+
+/**
+ * The form of the Homebridge UI edits the first configuration: to edit another one it is moved to the front.
+ * The order does not matter to Homebridge (each configuration keeps its child bridge and accessories).
+ */
+export function moveToFront(configs, index) {
+    if (index <= 0 || index >= configs.length) {
+        return configs;
+    }
+    return [configs[index], ...configs.slice(0, index), ...configs.slice(index + 1)];
+}
+
+/** Adds a configuration (e.g. a second Somfy account) at the front, so that the form shows it */
+export function addConfiguration(configs) {
+    return [{ platform: PLATFORM, name: newConfigName(configs), service: 'somfy_europe' }, ...configs];
+}
+
+/** Removes the first configuration (the one the form shows); the last one is kept */
+export function removeFirst(configs) {
+    return configs.length > 1 ? configs.slice(1) : configs;
+}

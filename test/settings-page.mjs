@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeResult, describeInstallation } =
+const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeResult, describeInstallation,
+    newConfigName, moveToFront, addConfiguration, removeFirst } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
 
 let failed = 0;
@@ -59,5 +60,18 @@ check('test results are described for the page', () => {
     assert.match(describeResult({ ok: true, message: 'Connected', devices: [{}, {}] }).text, /2 devices/);
     assert.equal(describeInstallation({ gateways: [{ ok: true }, { ok: false }] }).title, 'One gateway failed');
     assert.match(describeInstallation({ gateways: [{ ok: true }], devices: [{}, {}, {}] }).title, /^Connection works – 3 devices/);
+});
+check('configurations: move to the front for the form, add with a unique name, remove', () => {
+    const a = { name: 'TaHoma' };
+    const b = { name: 'TaHoma 2', _bridge: { username: '0E:00' } };
+    const c = { name: 'Other' };
+    assert.deepEqual(moveToFront([a, b, c], 2), [c, a, b]);
+    assert.deepEqual(moveToFront([a, b], 0), [a, b]);
+    assert.equal(newConfigName([a, b]), 'TaHoma 3');
+    const added = addConfiguration([a]);
+    assert.deepEqual(added[0], { platform: 'Tahoma', name: 'TaHoma 2', service: 'somfy_europe' });
+    assert.equal(added[1], a);
+    assert.deepEqual(removeFirst([b, a]), [a]);
+    assert.deepEqual(removeFirst([a]), [a], 'the last configuration is kept');
 });
 process.exit(failed ? 1 : 0);
