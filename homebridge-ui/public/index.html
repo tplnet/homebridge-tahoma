@@ -56,11 +56,15 @@
         <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Testing …
       </span>
       <div id="tahoma-result" class="alert mt-3 mb-0 d-none" role="alert"></div>
-      <details id="tahoma-devices" class="mt-2 d-none">
-        <summary class="small">Devices</summary>
+      <details id="tahoma-devices" class="mt-2 d-none" open>
+        <summary class="small">Devices – choose which appear in Apple Home</summary>
+        <p class="small text-warning mt-2 mb-1">
+          Unticking a device hides it: after saving and restarting, it is removed from Apple Home together with its room,
+          scenes and automations. Ticking it again adds it back as a new accessory.
+        </p>
         <div class="table-responsive">
           <table class="table table-sm mb-0">
-            <thead><tr><th>Name</th><th>Type</th><th>Protocol</th></tr></thead>
+            <thead><tr><th>Apple Home</th><th>Name</th><th>Type</th><th>Protocol</th></tr></thead>
             <tbody id="tahoma-device-rows"></tbody>
           </table>
         </div>
@@ -100,7 +104,8 @@
 <script type="module">
   import {
     PLATFORM, DEFAULT_NAME, serviceOf, serviceLabel, configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway,
-    missingSettings, describeResult, describeInstallation, addConfiguration, removeAt, mergeFormChange, configProblems,
+    missingSettings, describeResult, describeInstallation, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy,
+    setDeviceHidden,
   } from './setup.js';
 
   const $ = (id) => document.getElementById(id);
@@ -324,20 +329,48 @@
     } catch (error) {
       lastCheck = { gateways: [{ ok: false, message: error?.message ?? String(error) }] };
     }
-    const summary = describeInstallation(lastCheck);
+    renderDevices();
+    $('tahoma-testing').classList.add('d-none');
+    render();
+  }
+
+  /** Result summary and device list with a tick per device (hidden ones unticked) */
+  function renderDevices() {
+    if (!lastCheck) {
+      return;
+    }
+    const summary = describeInstallation(lastCheck, current());
     const box = $('tahoma-result');
     box.className = 'alert mt-3 mb-0 alert-' + summary.kind;
     box.textContent = summary.title;
-    if (lastCheck?.devices?.length) {
-      $('tahoma-device-rows').replaceChildren(...lastCheck.devices.map((device) => {
-        const tr = document.createElement('tr');
-        tr.append(cell(device.label), cell(device.uiClass, device.widget), cell(device.protocol));
-        return tr;
-      }));
-      $('tahoma-devices').classList.remove('d-none');
+    if (!lastCheck.devices?.length) {
+      return;
     }
-    $('tahoma-testing').classList.add('d-none');
-    render();
+    $('tahoma-device-rows').replaceChildren(...lastCheck.devices.map((device) => {
+      const tr = document.createElement('tr');
+      const hidden = hiddenBy(current(), device);
+      const td = document.createElement('td');
+      const box = document.createElement('input');
+      box.type = 'checkbox';
+      box.className = 'form-check-input';
+      box.checked = !hidden;
+      // hidden by a type or protocol (affects several devices): change it in the settings instead
+      box.disabled = Boolean(hidden && !hidden.byName);
+      box.title = box.disabled ? 'Hidden by "' + hidden.entry + '" in Hidden devices and scenarios' : '';
+      box.addEventListener('change', () => toggleDevice(device, !box.checked));
+      td.append(box);
+      tr.append(td, cell(device.name, device.label !== device.name ? 'TaHoma app: ' + device.label : undefined),
+        cell(device.uiClass, device.widget), cell(device.protocol, hidden && !hidden.byName ? 'hidden by "' + hidden.entry + '"' : undefined));
+      return tr;
+    }));
+    $('tahoma-devices').classList.remove('d-none');
+  }
+
+  async function toggleDevice(device, hidden) {
+    pluginConfig = pluginConfig.map((config, index) => index === selected ? setDeviceHidden(config, device, hidden) : config);
+    await homebridge.updatePluginConfig(pluginConfig);
+    homebridge.toast.info((hidden ? 'Hidden: ' : 'Shown again: ') + device.name + ' – save to apply.');
+    renderDevices();
   }
 
   homebridge.addEventListener('configChanged', ({ data }) => {

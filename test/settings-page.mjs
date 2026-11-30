@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeResult, describeInstallation,
-    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems } =
+    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy, setDeviceHidden } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
 
 let failed = 0;
@@ -59,7 +59,10 @@ check('test results are described for the page', () => {
     assert.equal(describeResult({ ok: false, message: 'Token rejected' }).kind, 'danger');
     assert.match(describeResult({ ok: true, message: 'Connected', devices: [{}, {}] }).text, /2 devices/);
     assert.equal(describeInstallation({ gateways: [{ ok: true }, { ok: false }] }).title, 'One gateway failed');
-    assert.match(describeInstallation({ gateways: [{ ok: true }], devices: [{}, {}, {}] }).title, /^Connection works – 3 devices/);
+    const devices = [{ label: 'A', name: 'A' }, { label: 'B', name: 'B' }, { label: 'C', name: 'C' }];
+    assert.equal(describeInstallation({ gateways: [{ ok: true }], devices }, {}).title, 'Connection works – 3 devices will appear in Apple Home');
+    assert.equal(describeInstallation({ gateways: [{ ok: true }], devices }, { exclude: ['B'] }).title,
+        'Connection works – 2 devices will appear in Apple Home, 1 hidden');
 });
 check('configurations: add with a unique name, remove (the last one stays)', () => {
     const a = { name: 'TaHoma' };
@@ -88,5 +91,21 @@ check('saving is blocked while a configuration misses required settings', () => 
     assert.match(problems[0], /^TaHoma 2: .*Somfy account/);
     assert.match(problems[1], /^Configuration 3: enter a name/);
     assert.match(problems[2], /^Configuration 3: .*token/);
+});
+const shutter = { label: 'Büro kl.', name: 'Büro kl', uiClass: 'RollerShutter', widget: 'PositionableRollerShutter',
+    controllableName: 'io:RollerShutterGenericIOComponent', protocol: 'io' };
+check('device list: hidden by its name (TaHoma or Apple Home name, also in an entry with several names) or by type/protocol', () => {
+    assert.equal(hiddenBy({}, shutter), undefined);
+    assert.deepEqual(hiddenBy({ exclude: ['Büro kl'] }, shutter), { entry: 'Büro kl', byName: true });
+    assert.deepEqual(hiddenBy({ exclude: ['"Garage", "Büro kl."'] }, shutter), { entry: 'Büro kl.', byName: true });
+    assert.deepEqual(hiddenBy({ exclude: ['io'] }, shutter), { entry: 'io', byName: false });
+    assert.deepEqual(hiddenBy({ exclude: ['RollerShutter'] }, shutter), { entry: 'RollerShutter', byName: false });
+});
+check('device list: unticking adds the TaHoma name, ticking removes the device\'s names and keeps the others', () => {
+    const hidden = setDeviceHidden({ exclude: ['Garage'] }, shutter, true);
+    assert.deepEqual(hidden.exclude, ['Garage', 'Büro kl.']);
+    assert.equal(setDeviceHidden(hidden, shutter, true), hidden, 'not added twice');
+    assert.deepEqual(setDeviceHidden(hidden, shutter, false).exclude, ['Garage']);
+    assert.deepEqual(setDeviceHidden({ exclude: ['"Garage", "Büro kl"', 'io'] }, shutter, false).exclude, ['Garage', 'io']);
 });
 process.exit(failed ? 1 : 0);

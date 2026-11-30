@@ -32,6 +32,7 @@ await check('local: connected, devices as the plugin shows them (without interna
     assert.equal(result.apiVersion, '2026.1.4-1');
     assert.deepEqual(result.devices.map((d) => d.label), ['Büro kl.', 'Licht']);
     assert.equal(result.devices[0].protocol, 'io');
+    assert.equal(result.devices[0].name, 'Büro kl', 'name as in Apple Home');
 });
 await check('local: wrong token is reported', async () => {
     const result = await testConnection({ service: 'local', user: '127.0.0.1', password: 'wrong', tlsInsecure: true });
