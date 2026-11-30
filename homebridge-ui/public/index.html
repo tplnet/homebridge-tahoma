@@ -29,6 +29,8 @@
   </div>
 </div>
 
+<div id="tahoma-problems" class="alert alert-warning small d-none" role="alert"></div>
+
 <ul class="nav nav-tabs mb-3" role="tablist">
   <li class="nav-item" role="presentation">
     <button id="tahoma-tab-settings" class="nav-link active" type="button" role="tab">Settings</button>
@@ -98,7 +100,7 @@
 <script type="module">
   import {
     PLATFORM, DEFAULT_NAME, serviceOf, serviceLabel, configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway,
-    missingSettings, describeResult, describeInstallation, addConfiguration, removeAt, mergeFormChange,
+    missingSettings, describeResult, describeInstallation, addConfiguration, removeAt, mergeFormChange, configProblems,
   } from './setup.js';
 
   const $ = (id) => document.getElementById(id);
@@ -185,10 +187,28 @@
     $('tahoma-devices').classList.add('d-none');
   }
 
+  /** Saving is only possible when every configuration has its required settings */
+  function checkProblems() {
+    const problems = configProblems(pluginConfig);
+    const box = $('tahoma-problems');
+    box.replaceChildren(...problems.map((problem) => {
+      const div = document.createElement('div');
+      div.textContent = problem;
+      return div;
+    }));
+    box.classList.toggle('d-none', problems.length === 0);
+    if (problems.length > 0) {
+      homebridge.disableSaveButton();
+    } else {
+      homebridge.enableSaveButton();
+    }
+  }
+
   function renderConfigs() {
     if (selected >= pluginConfig.length) {
       selected = 0;
     }
+    checkProblems();
     const many = pluginConfig.length > 1;
     $('tahoma-configs-many').classList.toggle('d-none', !many);
     $('tahoma-configs-one').classList.toggle('d-none', many);

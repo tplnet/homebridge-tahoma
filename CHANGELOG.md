@@ -1,3 +1,9 @@
+## 3.1.0-beta.5 (2026-11-30)
+
+### Fixed
+
+- Plugin settings: a configuration with empty required fields could be saved (the form is drawn by the settings page since beta.4). Saving is now blocked while a configuration misses its name, gateway / account or token / password (also an additional gateway without token); a note above the tabs says what is missing
+
 ## 3.1.0-beta.4 (2026-11-30)
 
 ### Fixed
