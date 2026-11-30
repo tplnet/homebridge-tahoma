@@ -7,6 +7,7 @@ import CloudApiClient from './overkiz/CloudApiClient.js';
 import Device from './overkiz/models/Device.js';
 import { discoverGateways, FoundGateway } from './overkiz/Mdns.js';
 import { DEFAULT_EXCLUDE } from './defaultExclude.js';
+import { hapName } from './hapName.js';
 
 export interface SetupConfig {
     service?: string;
@@ -20,6 +21,9 @@ export interface SetupConfig {
 export interface DeviceSummary {
     id: string;
     label: string;
+    /** name in Apple Home and in the log ("Configure device …") */
+    name: string;
+    controllableName: string;
     uiClass: string;
     widget: string;
     protocol: string;
@@ -53,6 +57,8 @@ export function summarizeDevices(data: unknown[]): DeviceSummary[] {
         .map((device) => ({
             id: device.uuid,
             label: device.label,
+            name: hapName(device.label),
+            controllableName: device.controllableName,
             uiClass: device.definition?.uiClass ?? '',
             widget: device.definition?.widgetName ?? '',
             protocol: device.protocol,

@@ -1,3 +1,9 @@
+## 3.1.0-beta.6 (2026-11-30)
+
+### Added
+
+- *Connection* tab: **choose which devices appear in Apple Home** – after a connection test (local API) the device list has a tick per device. Unticking a device adds it to *Hidden devices and scenarios*, ticking it again removes it (also from an entry with several names); devices hidden by a type or protocol are shown as such. The summary counts the devices that will appear and the hidden ones. A note explains that a hidden device is removed from Apple Home with its room, scenes and automations
+
 ## 3.1.0-beta.5 (2026-11-30)
 
 ### Fixed

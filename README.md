@@ -132,7 +132,7 @@ The most important options are `service`, `user` and `password`. All other optio
 
 - **Several gateways in one installation (TaHoma 2.8, local API):** since the TaHoma update 2.8 an installation can use up to three gateways, e.g. to close radio gaps in a large house. Add the further gateways under *Additional gateways* in the plugin settings – all devices then appear in one bridge. If one gateway does not answer, its devices are kept and the others keep working. With the Somfy cloud nothing is needed: your account already includes all gateways.
 - **A second home, e.g. a holiday home:** add a second configuration in the plugin settings (*add a configuration* above the tabs) – for example the local API at home and the Somfy cloud with the holiday home's own Somfy account. Run it as its own child bridge and add that bridge to the other home in the Home app.
-- The **Connection** tab of the plugin settings finds the gateways in your network and tests every gateway of a configuration.
+- The **Connection** tab of the plugin settings finds the gateways in your network, tests every gateway of a configuration and lets you tick which devices appear in Apple Home.
 
 Details: [Several gateways or accounts](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/configuration.md#several-gateways-or-accounts).
 

@@ -90,14 +90,70 @@ export function describeResult(result) {
     return { kind: 'success', text: result.message + devices };
 }
 
-/** Summary of a test of all gateways */
-export function describeInstallation(check) {
+/** Summary of a test of all gateways; the devices hidden in the configuration are not counted */
+export function describeInstallation(check, config) {
     const failed = (check?.gateways ?? []).filter((gateway) => !gateway.ok).length;
     if (failed > 0) {
         return { kind: 'danger', title: failed === 1 ? 'One gateway failed' : failed + ' gateways failed' };
     }
-    const count = check?.devices ? ' – ' + check.devices.length + ' devices will appear in Apple Home (without the ones hidden in the settings)' : '';
-    return { kind: 'success', title: 'Connection works' + count };
+    if (!check?.devices) {
+        return { kind: 'success', title: 'Connection works' };
+    }
+    const shown = check.devices.filter((device) => !hiddenBy(config, device)).length;
+    const hidden = check.devices.length - shown;
+    return { kind: 'success', title: 'Connection works – ' + shown + ' devices will appear in Apple Home' + (hidden ? ', ' + hidden + ' hidden' : '') };
+}
+
+const QUOTES = /^["'\u201C\u201D\u201E\u2018\u2019\u201A]+|["'\u201C\u201D\u201E\u2018\u2019\u201A]+$/g;
+const cleanName = (value) => String(value).trim().replace(QUOTES, '').trim();
+
+/** Entries of `exclude` like the plugin reads them (one name per entry, "a, b" and quotes accepted) */
+export function excludeNames(config) {
+    const names = new Set();
+    for (const value of Array.isArray(config?.exclude) ? config.exclude : []) {
+        if (typeof value !== 'string') {
+            continue;
+        }
+        [value, ...(value.includes(',') ? value.split(',') : [])].map(cleanName).filter((name) => name !== '').forEach((name) => names.add(name));
+    }
+    return names;
+}
+
+/**
+ * The `exclude` entry that hides a device, or undefined. `byName` tells whether it is the device's own name
+ * (can be undone by ticking the device again) or a type / protocol that hides several devices.
+ */
+export function hiddenBy(config, device) {
+    const names = excludeNames(config);
+    for (const key of [device.label, device.name]) {
+        if (key && names.has(key)) {
+            return { entry: key, byName: true };
+        }
+    }
+    for (const key of [device.uiClass, device.widget, device.controllableName, device.protocol]) {
+        if (key && names.has(key)) {
+            return { entry: key, byName: false };
+        }
+    }
+    return undefined;
+}
+
+/** Hides a device by its name, or shows it again by removing the entries with its name */
+export function setDeviceHidden(config, device, hidden) {
+    const list = Array.isArray(config?.exclude) ? config.exclude.filter((entry) => typeof entry === 'string') : [];
+    if (hidden) {
+        return hiddenBy(config, device) ? config : { ...config, exclude: [...list, device.label] };
+    }
+    const own = new Set([device.label, device.name].filter(Boolean));
+    const kept = list.flatMap((entry) => {
+        if (!entry.includes(',')) {
+            return own.has(cleanName(entry)) ? [] : [entry];
+        }
+        // an entry with several names: keep the other names
+        const rest = entry.split(',').map(cleanName).filter((name) => name !== '' && !own.has(name));
+        return rest.length > 0 ? rest : [];
+    });
+    return { ...config, exclude: kept };
 }
 
 /** Unique name for a new configuration: "TaHoma 2", "TaHoma 3", … */
