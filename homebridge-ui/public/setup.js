@@ -133,3 +133,22 @@ export function mergeFormChange(config, change, properties) {
     }
     return { ...result, ...change, platform: config?.platform ?? PLATFORM };
 }
+
+/**
+ * Problems that prevent saving, one text per configuration (the form drawn by this page is not checked by the
+ * Homebridge UI itself): missing name, gateway / account or token / password, additional gateway without token.
+ */
+export function configProblems(configs) {
+    return configs.flatMap((config, index) => {
+        const name = typeof config?.name === 'string' && config.name.trim() !== '' ? config.name.trim() : undefined;
+        const problems = [];
+        if (!name) {
+            problems.push('Configuration ' + (index + 1) + ': enter a name.');
+        }
+        const missing = missingSettings(config);
+        if (missing) {
+            problems.push((name ?? 'Configuration ' + (index + 1)) + ': ' + missing.replace(' (or search for gateways below)', ''));
+        }
+        return problems;
+    });
+}

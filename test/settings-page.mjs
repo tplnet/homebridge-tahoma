@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeResult, describeInstallation,
-    newConfigName, addConfiguration, removeAt, mergeFormChange } =
+    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
 
 let failed = 0;
@@ -76,5 +76,17 @@ check('form changes: form fields replaced (cleared ones removed), platform and c
     const config = { platform: 'Tahoma', name: 'TaHoma', user: '192.0.2.10', pollingPeriod: 10, exclude: ['Garage'], _bridge: { username: '0E:00' } };
     assert.deepEqual(mergeFormChange(config, { name: 'Home', user: '192.0.2.10', exclude: [] }, properties),
         { platform: 'Tahoma', _bridge: { username: '0E:00' }, name: 'Home', user: '192.0.2.10', exclude: [] });
+});
+check('saving is blocked while a configuration misses required settings', () => {
+    assert.deepEqual(configProblems([{ name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 't' }]), []);
+    const problems = configProblems([
+        { name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 't' },
+        { name: 'TaHoma 2', service: 'somfy_europe', user: '', password: '' },
+        { service: 'local', user: '192.0.2.11' },
+    ]);
+    assert.equal(problems.length, 3);
+    assert.match(problems[0], /^TaHoma 2: .*Somfy account/);
+    assert.match(problems[1], /^Configuration 3: enter a name/);
+    assert.match(problems[2], /^Configuration 3: .*token/);
 });
 process.exit(failed ? 1 : 0);
