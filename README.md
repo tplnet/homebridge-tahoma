@@ -23,6 +23,8 @@ For **Somfy TaHoma** / TaHoma Switch / Connexoon – via the **local API** of yo
 > It is a **drop-in replacement**: the platform name stays `Tahoma`, so your configuration and your accessories in Apple Home are kept – see [Migrating](#migrating-from-homebridge-tahoma).
 > Changes compared to the original: [CHANGELOG.md](CHANGELOG.md).
 
+> **New in version 3.1:** support for the **TaHoma 2.8 update with up to three gateways** in one installation – all devices in one configuration and one bridge – and for a **second home**, e.g. a holiday home with its own Somfy account, managed in the same plugin settings. See [Several gateways and homes](#several-gateways-and-homes).
+
 > **Note:** Private hobby project, developed in spare time with the help of AI tools. Use at your own risk; support is best effort. See the [disclaimer](#disclaimer).
 
 ## Contents
@@ -31,6 +33,7 @@ For **Somfy TaHoma** / TaHoma Switch / Connexoon – via the **local API** of yo
 - [Installation](#installation)
 - [Migrating from homebridge-tahoma](#migrating-from-homebridge-tahoma)
 - [Configuration](#configuration)
+- [Several gateways and homes](#several-gateways-and-homes)
 - [Local API (recommended)](#local-api-recommended)
 - [Supported devices](#supported-devices)
 - [Troubleshooting](#troubleshooting)
@@ -124,6 +127,14 @@ Then add the platform to your `config.json` (see [Configuration](#configuration)
 The most important options are `service`, `user` and `password`. All other options – update intervals, hidden devices, scenarios, settings for single devices, several gateways of one installation (TaHoma 2.8) – are described in **[docs/configuration.md](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/configuration.md)**. The settings form of the Homebridge UI explains them as well.
 
 - **Beta versions:** bigger changes (such as version 3.0.0) are published as a beta first – how to try one: [Beta versions](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/configuration.md#beta-versions).
+
+## Several gateways and homes
+
+- **Several gateways in one installation (TaHoma 2.8, local API):** since the TaHoma update 2.8 an installation can use up to three gateways, e.g. to close radio gaps in a large house. Add the further gateways under *Additional gateways* in the plugin settings – all devices then appear in one bridge. If one gateway does not answer, its devices are kept and the others keep working. With the Somfy cloud nothing is needed: your account already includes all gateways.
+- **A second home, e.g. a holiday home:** add a second configuration in the plugin settings (*add a configuration* above the tabs) – for example the local API at home and the Somfy cloud with the holiday home's own Somfy account. Run it as its own child bridge and add that bridge to the other home in the Home app.
+- The **Connection** tab of the plugin settings finds the gateways in your network and tests every gateway of a configuration.
+
+Details: [Several gateways or accounts](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/configuration.md#several-gateways-or-accounts).
 
 ## Local API (recommended)
 

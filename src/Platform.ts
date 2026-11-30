@@ -351,7 +351,10 @@ export class Platform implements DynamicPlatformPlugin {
                     this.log.debug('Initial state refresh failed:', error?.message ?? error));
             }
         } catch (error: any) {
-            this.log.error(error);
+            // a rejected token has already been reported by the client ("Token rejected by gateway …")
+            if (!String(error?.message ?? error).includes('401')) {
+                this.log.error(error);
+            }
             this.log.error('Retry in ' + this.retryDelay + ' sec...');
             setTimeout(this.discoverDevices.bind(this), this.retryDelay * 1000);
             this.retryDelay = Math.min(this.retryDelay * 2, MAX_RETRY_DELAY);

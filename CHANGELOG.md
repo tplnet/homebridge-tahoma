@@ -1,3 +1,15 @@
+## 3.1.0-beta.4 (2026-11-30)
+
+### Fixed
+
+- Plugin settings with several configurations: after saving and reopening, only one configuration was shown, and a configuration added with *Add configuration* took over the gateway and token of the previous one. The settings page now draws the form itself for the configuration selected above the tabs (a fresh form each time), so all configurations stay visible and keep their own values; the plugin is no longer `singular`
+- Log: with a wrong token only the message "Token rejected by gateway …" appears, without the additional raw error line
+
+### Changed
+
+- README: new section *Several gateways and homes* and a note at the top – version 3.1 supports the TaHoma 2.8 update with up to three gateways and a second home (e.g. a holiday home)
+- Settings and documentation: a second configuration is explained with the typical case – a second home (e.g. a holiday home with its own Somfy account via the cloud), paired with the other home in the Home app
+
 ## 3.1.0-beta.3 (2026-11-28)
 
 ### Added

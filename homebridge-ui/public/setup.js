@@ -110,23 +110,26 @@ export function newConfigName(configs) {
     return DEFAULT_NAME + ' ' + number;
 }
 
-/**
- * The form of the Homebridge UI edits the first configuration: to edit another one it is moved to the front.
- * The order does not matter to Homebridge (each configuration keeps its child bridge and accessories).
- */
-export function moveToFront(configs, index) {
-    if (index <= 0 || index >= configs.length) {
-        return configs;
-    }
-    return [configs[index], ...configs.slice(0, index), ...configs.slice(index + 1)];
-}
-
-/** Adds a configuration (e.g. a second Somfy account) at the front, so that the form shows it */
+/** Adds a configuration at the end (e.g. a second home with its own Somfy account) */
 export function addConfiguration(configs) {
-    return [{ platform: PLATFORM, name: newConfigName(configs), service: 'somfy_europe' }, ...configs];
+    return [...configs, { platform: PLATFORM, name: newConfigName(configs), service: 'somfy_europe' }];
 }
 
-/** Removes the first configuration (the one the form shows); the last one is kept */
-export function removeFirst(configs) {
-    return configs.length > 1 ? configs.slice(1) : configs;
+/** Removes a configuration; the last one is kept */
+export function removeAt(configs, index) {
+    return configs.length > 1 ? configs.filter((_, i) => i !== index) : configs;
+}
+
+/**
+ * Applies the content of the settings form to a configuration: the form fields come from the form (a field cleared in
+ * the form is removed), fields outside the schema (platform, _bridge with the child bridge) are kept.
+ */
+export function mergeFormChange(config, change, properties) {
+    const result = {};
+    for (const [key, value] of Object.entries(config ?? {})) {
+        if (!(key in (properties ?? {}))) {
+            result[key] = value;
+        }
+    }
+    return { ...result, ...change, platform: config?.platform ?? PLATFORM };
 }
