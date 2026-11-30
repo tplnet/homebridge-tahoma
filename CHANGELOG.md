@@ -1,4 +1,4 @@
-## 3.1.0-rc.1 (2026-11-30)
+## 3.1.0-rc.2 (2026-11-30)
 
 Release candidate of version 3.1. Version 3.1 supports the **TaHoma 2.8 update with up to three gateways** in one installation and a **second home** (e.g. a holiday home), and brings a settings page that finds your gateway, tests the connection and lets you choose the devices for Apple Home. Your configuration and accessories stay as they are. Tested as 3.1.0-beta.1 to beta.6 in a separate test Homebridge; see the beta sections below for all details.
 
