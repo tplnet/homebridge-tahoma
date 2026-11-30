@@ -51,9 +51,10 @@ The plugin settings have two tabs: **Settings** (the form) and **Connection**. *
 - The first gateway stays in `user` / `password`, so an existing configuration and its accessories are kept when you add a gateway.
 - With the **Somfy cloud** this is not needed: your account already includes all gateways of the installation, `additionalGateways` is ignored.
 
-**Two separate Somfy accounts** (e.g. two homes) need two configurations. In the plugin settings, *add a configuration* above the tabs; with several configurations a selection appears there – the form and the *Connection* tab show the selected one (*Remove this configuration* deletes it):
+**Two homes** need two configurations – for example the local API at home and the Somfy cloud for a holiday home, or two separate Somfy accounts. Each configuration has its own settings and runs as its own child bridge – in the Home app, add that child bridge to the other home, so that its devices appear there. In the plugin settings, *add a configuration* above the tabs; with several configurations a selection appears there – the form and the *Connection* tab show the selected one (*Remove this configuration* deletes it):
 
 - Give each configuration its own `name`, and never use the same gateway twice.
+- If both homes are in the **same Somfy account** (several installations), check after the first start that the cloud configuration shows only the devices of the holiday home – otherwise the devices of your home appear twice in Apple Home. Hide them there with *Hidden devices and scenarios*.
 - Run each configuration as a separate **child bridge** (Homebridge settings → *Bridges*). Homebridge does not load the same platform twice in one bridge – it reports that the platform "is configured multiple times".
 - After deleting a configuration (or its child bridge), remove its devices with Homebridge settings → *Remove Bridge Accessories* (choose that bridge only). Otherwise they stay in Homebridge's accessory cache and are still listed.
 

@@ -2,8 +2,8 @@
   "pluginAlias": "Tahoma",
   "pluginType": "platform",
   "customUi": true,
-  "singular": true,
-  "headerDisplay": "**Somfy TaHoma only:** version 3 supports the local API and the Somfy cloud. Cozytouch, Hi Kumo, Flexom and Energeasy: use version 2.x.\n\n**Tabs:** *Settings* is this form. *Connection* searches your network for TaHoma gateways and tests the connection before you save.\n\n**Several gateways (local API):** TaHoma can use up to three gateways in one installation. Add the further ones under *Additional gateways* – all devices then appear in this one bridge. With the Somfy cloud your account already includes all gateways. Two separate Somfy accounts: *add a configuration* above the tabs and run each as its own child bridge.",
+  "singular": false,
+  "headerDisplay": "**Somfy TaHoma only:** version 3 supports the local API and the Somfy cloud. Cozytouch, Hi Kumo, Flexom and Energeasy: use version 2.x.\n\n**Tabs:** *Settings* is this form. *Connection* searches your network for TaHoma gateways and tests the connection before you save.\n\n**Several gateways (local API):** TaHoma can use up to three gateways in one installation. Add the further ones under *Additional gateways* – all devices then appear in this one bridge. With the Somfy cloud your account already includes all gateways. A second home (e.g. a holiday home via the Somfy cloud) or a separate Somfy account: *add a configuration* above the tabs and run each as its own child bridge.",
   "schema": {
     "type": "object",
     "required": [

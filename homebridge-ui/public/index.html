@@ -19,12 +19,12 @@
       <button id="tahoma-config-remove" type="button" class="btn btn-sm btn-outline-danger">Remove this configuration</button>
     </div>
     <p class="small text-muted mt-1 mb-0">
-      The form below and the Connection tab show the selected configuration. Run each configuration as its own child
+      The settings form and the Connection tab show the selected configuration. Run each configuration as its own child
       bridge (Homebridge UI: plugin menu ⋮ → bridge settings), so that Homebridge loads both.
     </p>
   </div>
   <div id="tahoma-configs-one" class="small text-muted">
-    Several gateways of one installation go into <em>Additional gateways</em>. Only for a second, separate Somfy account:
+    Several gateways of one installation go into <em>Additional gateways</em>. Only for a second home (e.g. a holiday home via the Somfy cloud) or a separate Somfy account:
     <button id="tahoma-config-add-first" type="button" class="btn btn-link btn-sm p-0 align-baseline">add a configuration</button>.
   </div>
 </div>
@@ -98,11 +98,17 @@
 <script type="module">
   import {
     PLATFORM, DEFAULT_NAME, serviceOf, serviceLabel, configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway,
-    missingSettings, describeResult, describeInstallation, moveToFront, addConfiguration, removeFirst,
+    missingSettings, describeResult, describeInstallation, addConfiguration, removeAt, mergeFormChange,
   } from './setup.js';
 
   const $ = (id) => document.getElementById(id);
   let pluginConfig = await homebridge.getPluginConfig();
+  // The settings form is drawn by this page (createForm) for the selected configuration, so that several
+  // configurations can be edited (the built-in form of the Homebridge UI only exists for singular plugins)
+  const configSchema = await homebridge.getPluginConfigSchema();
+  const schemaProperties = configSchema?.schema?.properties ?? {};
+  let selected = 0;
+  let form;
   let settingsShown = true;
   let removeArmed;
   let found = [];
@@ -115,21 +121,36 @@
     await homebridge.updatePluginConfig(pluginConfig);
   }
 
-  // The form of the Homebridge UI edits the first configuration, so the selected one is always at the front
-  const current = () => pluginConfig[0];
+  const current = () => pluginConfig[selected] ?? pluginConfig[0];
+
+  /** Draws a fresh form for the selected configuration (a new form never takes over values of another one) */
+  function showForm() {
+    form?.end();
+    form = homebridge.createForm(configSchema, structuredClone(current()));
+    const index = selected;
+    form.onChange(async (change) => {
+      pluginConfig = pluginConfig.map((config, i) => i === index ? mergeFormChange(config, change, schemaProperties) : config);
+      await homebridge.updatePluginConfig(pluginConfig);
+      renderConfigs();
+    });
+  }
+
+  function hideForm() {
+    form?.end();
+    form = undefined;
+  }
 
   function showTab(tab) {
     const setup = tab === 'setup';
+    settingsShown = !setup;
     $('tahoma-tab-settings').classList.toggle('active', !setup);
     $('tahoma-tab-setup').classList.toggle('active', setup);
     $('tahoma-setup').classList.toggle('d-none', !setup);
-    settingsShown = !setup;
     if (setup) {
-      homebridge.hideSchemaForm();
+      hideForm();
       render();
     } else {
-      // shown again, the schema form picks up changes made on the connection tab
-      homebridge.showSchemaForm();
+      showForm();
     }
   }
 
@@ -165,6 +186,9 @@
   }
 
   function renderConfigs() {
+    if (selected >= pluginConfig.length) {
+      selected = 0;
+    }
     const many = pluginConfig.length > 1;
     $('tahoma-configs-many').classList.toggle('d-none', !many);
     $('tahoma-configs-one').classList.toggle('d-none', many);
@@ -172,20 +196,19 @@
       const option = document.createElement('option');
       option.value = String(index);
       option.textContent = configLabel(config, index);
-      option.selected = index === 0;
+      option.selected = index === selected;
       return option;
     }));
   }
 
-  /** Saves a new list of configurations and shows the first one in the form */
-  async function setConfigs(configs, message) {
+  /** Saves a new list of configurations and shows the selected one */
+  async function setConfigs(configs, newSelected, message) {
     pluginConfig = configs;
+    selected = newSelected;
     await homebridge.updatePluginConfig(pluginConfig);
     resetResult();
     if (settingsShown) {
-      // redraw the form with the configuration that is now at the front
-      homebridge.hideSchemaForm();
-      homebridge.showSchemaForm();
+      showForm();
     }
     if (message) {
       homebridge.toast.info(message);
@@ -195,7 +218,6 @@
 
   function render() {
     renderConfigs();
-
     const config = current();
     const local = serviceOf(config) === 'local';
     $('tahoma-service').textContent = serviceLabel(config);
@@ -247,11 +269,8 @@
   }
 
   async function updateCurrent(change, message) {
-    pluginConfig = pluginConfig.map((config, index) => index === 0 ? change(config) : config);
-    await homebridge.updatePluginConfig(pluginConfig);
-    resetResult();
-    homebridge.toast.success(message);
-    render();
+    const configs = pluginConfig.map((config, index) => index === selected ? change(config) : config);
+    await setConfigs(configs, selected, message);
   }
 
   const setFirst = (gateway) => updateCurrent((config) => applyGateway(config, gateway),
@@ -306,32 +325,37 @@
     render();
   });
   $('tahoma-config-select').addEventListener('change', (event) => {
-    setConfigs(moveToFront(pluginConfig, Number(event.target.value)));
+    setConfigs(pluginConfig, Number(event.target.value));
   });
-  const add = () => setConfigs(addConfiguration(pluginConfig),
-    'Configuration "' + addConfiguration(pluginConfig)[0].name + '" added. Fill in the form, save, and run it as its own child bridge.');
+  const add = () => {
+    const configs = addConfiguration(pluginConfig);
+    setConfigs(configs, configs.length - 1,
+      'Configuration "' + configs[configs.length - 1].name + '" added. Fill in the form, save, and run it as its own child bridge.');
+  };
   $('tahoma-config-add').addEventListener('click', add);
   $('tahoma-config-add-first').addEventListener('click', add);
   $('tahoma-config-remove').addEventListener('click', () => {
-    const button = $('tahoma-config-remove');
+    const removeButton = $('tahoma-config-remove');
     if (!removeArmed) {
       // ask once more instead of a dialog (dialogs may be blocked in the settings page)
-      button.textContent = 'Click again to remove "' + (current().name ?? DEFAULT_NAME) + '"';
+      removeButton.textContent = 'Click again to remove "' + (current().name ?? DEFAULT_NAME) + '"';
       removeArmed = setTimeout(() => {
         removeArmed = undefined;
-        button.textContent = 'Remove this configuration';
+        removeButton.textContent = 'Remove this configuration';
       }, 5000);
       return;
     }
     clearTimeout(removeArmed);
     removeArmed = undefined;
-    button.textContent = 'Remove this configuration';
+    removeButton.textContent = 'Remove this configuration';
     const name = current().name ?? DEFAULT_NAME;
-    setConfigs(removeFirst(pluginConfig), 'Configuration "' + name + '" removed. Save to apply. Its accessories: Homebridge settings → Remove Bridge Accessories.');
+    setConfigs(removeAt(pluginConfig, selected), 0,
+      'Configuration "' + name + '" removed. Save to apply. Its accessories: Homebridge settings → Remove Bridge Accessories.');
   });
   $('tahoma-test').addEventListener('click', test);
   $('tahoma-search').addEventListener('click', search);
   $('tahoma-tab-settings').addEventListener('click', () => showTab('settings'));
   $('tahoma-tab-setup').addEventListener('click', () => showTab('setup'));
+  render();
   showTab('settings');
 </script>
