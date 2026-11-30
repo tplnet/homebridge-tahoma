@@ -1,4 +1,4 @@
-import { Characteristic, Perms } from 'homebridge';
+import type { Characteristic } from 'homebridge';
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
@@ -15,7 +15,7 @@ export default class AtlanticPassAPCHeatPump extends HeatingSystem {
 
     protected registerMainService() {
         const service = super.registerMainService();
-        this.targetTemperature?.setProps({ perms: [Perms.PAIRED_READ, Perms.EVENTS] });
+        this.targetTemperature?.setProps({ perms: [this.platform.api.hap.Perms.PAIRED_READ, this.platform.api.hap.Perms.EVENTS] });
         return service;
     }
 

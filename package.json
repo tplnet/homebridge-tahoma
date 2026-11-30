@@ -3,7 +3,7 @@
   "displayName": "Homebridge Somfy TaHoma (tplnet)",
   "type": "module",
   "version": "3.1.0-rc.1",
-  "description": "Homebridge plugin for Somfy TaHoma (local API and Somfy cloud). Based on dubocr/homebridge-tahoma.",
+  "description": "Homebridge plugin for Somfy TaHoma (local API and Somfy cloud).",
   "author": "Romain DUBOC <dubocr@gmail.com>",
   "license": "Apache-2.0",
   "repository": {

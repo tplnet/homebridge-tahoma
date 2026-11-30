@@ -1,4 +1,6 @@
-import { HAP, Characteristic, Perms, Formats, WithUUID } from 'homebridge';
+import type { HAP, Characteristic, WithUUID } from 'homebridge';
+
+// Perms and Formats come from api.hap at runtime: the plugin must not import the homebridge package itself
 
 export let CurrentShowerCharacteristic: WithUUID<{ new(): Characteristic }>;
 export let TargetShowerCharacteristic: WithUUID<{ new(): Characteristic }>;
@@ -16,11 +18,11 @@ export class CustomCharacteristics {
 
             constructor() {
                 super('Current Shower', CurrentShowerCharacteristic.UUID, {
-                    format: Formats.INT,
+                    format: hap.Formats.INT,
                     minValue: 0,
                     maxValue: 8,
                     minStep: 1,
-                    perms: [Perms.NOTIFY, Perms.PAIRED_READ],
+                    perms: [hap.Perms.NOTIFY, hap.Perms.PAIRED_READ],
                 });
                 this.value = this.getDefaultValue();
             }
@@ -32,11 +34,11 @@ export class CustomCharacteristics {
 
             constructor() {
                 super('Target Shower', TargetShowerCharacteristic.UUID, {
-                    format: Formats.INT,
+                    format: hap.Formats.INT,
                     minValue: 0,
                     maxValue: 8,
                     minStep: 1,
-                    perms: [Perms.NOTIFY, Perms.PAIRED_READ, Perms.PAIRED_WRITE],
+                    perms: [hap.Perms.NOTIFY, hap.Perms.PAIRED_READ, hap.Perms.PAIRED_WRITE],
                 });
                 this.value = this.getDefaultValue();
             }
@@ -48,8 +50,8 @@ export class CustomCharacteristics {
 
             constructor() {
                 super('My', MyPositionCharacteristic.UUID, {
-                    format: Formats.BOOL,
-                    perms: [Perms.NOTIFY, Perms.PAIRED_READ, Perms.PAIRED_WRITE],
+                    format: hap.Formats.BOOL,
+                    perms: [hap.Perms.NOTIFY, hap.Perms.PAIRED_READ, hap.Perms.PAIRED_WRITE],
                 });
                 this.value = this.getDefaultValue();
             }
@@ -61,8 +63,8 @@ export class CustomCharacteristics {
 
             constructor() {
                 super('Prog', ProgCharacteristic.UUID, {
-                    format: Formats.BOOL,
-                    perms: [Perms.NOTIFY, Perms.PAIRED_READ, Perms.PAIRED_WRITE],
+                    format: hap.Formats.BOOL,
+                    perms: [hap.Perms.NOTIFY, hap.Perms.PAIRED_READ, hap.Perms.PAIRED_WRITE],
                 });
                 this.value = this.getDefaultValue();
             }
@@ -74,8 +76,8 @@ export class CustomCharacteristics {
 
             constructor() {
                 super('Eco', EcoCharacteristic.UUID, {
-                    format: Formats.BOOL,
-                    perms: [Perms.NOTIFY, Perms.PAIRED_READ, Perms.PAIRED_WRITE],
+                    format: hap.Formats.BOOL,
+                    perms: [hap.Perms.NOTIFY, hap.Perms.PAIRED_READ, hap.Perms.PAIRED_WRITE],
                 });
                 this.value = this.getDefaultValue();
             }
@@ -87,12 +89,12 @@ export class CustomCharacteristics {
 
             constructor() {
                 super('Total Consumption', TotalConsumptionCharacteristic.UUID, {
-                    format: Formats.FLOAT,
+                    format: hap.Formats.FLOAT,
                     unit: 'kWh',
                     minValue: 0,
                     maxValue: 1000000,
                     minStep: 0.1,
-                    perms: [Perms.NOTIFY, Perms.PAIRED_READ],
+                    perms: [hap.Perms.NOTIFY, hap.Perms.PAIRED_READ],
                 });
                 this.value = this.getDefaultValue();
             }
@@ -104,12 +106,12 @@ export class CustomCharacteristics {
 
             constructor() {
                 super('Current Consumption', CurrentConsumptionCharacteristic.UUID, {
-                    format: Formats.FLOAT,
+                    format: hap.Formats.FLOAT,
                     unit: 'W',
                     minValue: 0,
                     maxValue: 12000,
                     minStep: 0.1,
-                    perms: [Perms.NOTIFY, Perms.PAIRED_READ],
+                    perms: [hap.Perms.NOTIFY, hap.Perms.PAIRED_READ],
                 });
                 this.value = this.getDefaultValue();
             }

@@ -1,5 +1,4 @@
 import { Characteristics } from '../../Platform.js';
-import { Perms } from 'homebridge';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
 
@@ -19,7 +18,7 @@ export default class AtlanticElectricalHeater extends HeatingSystem {
             minValue: FROSTPROTECTION_TEMP,
             maxValue: this.comfortTemperature,
             minStep: 1,
-            perms: [Perms.PAIRED_READ, Perms.EVENTS, Perms.PAIRED_WRITE],
+            perms: [this.platform.api.hap.Perms.PAIRED_READ, this.platform.api.hap.Perms.EVENTS, this.platform.api.hap.Perms.PAIRED_WRITE],
         });
         return service;
     }
