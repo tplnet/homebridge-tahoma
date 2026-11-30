@@ -1,3 +1,20 @@
+## 3.1.0-rc.1 (2026-11-30)
+
+Release candidate of version 3.1. Version 3.1 supports the **TaHoma 2.8 update with up to three gateways** in one installation and a **second home** (e.g. a holiday home), and brings a settings page that finds your gateway, tests the connection and lets you choose the devices for Apple Home. Your configuration and accessories stay as they are. Tested as 3.1.0-beta.1 to beta.6 in a separate test Homebridge; see the beta sections below for all details.
+
+### Added
+
+- **Several gateways in one configuration** (local API, TaHoma 2.8: up to three): add the further ones under *Additional gateways* (`additionalGateways`, each with `gateway` and `token`) – all devices appear in one bridge. Commands go to the gateway of each device, a device reported by several gateways appears once, and if one gateway does not answer its devices are kept while the others keep working. With the Somfy cloud nothing is needed: the account already includes all gateways
+- **Several configurations in the plugin settings**, e.g. for a second home with its own Somfy account via the cloud: *Add configuration*, a selection and *Remove this configuration* above the tabs; run each configuration as its own child bridge and pair it with the other home in the Home app
+- **Settings page with a *Connection* tab:** searches your network for TaHoma gateways (use one as the gateway or add it as a further one), tests every gateway of a configuration before you save, and – with the local API – lists the devices with a tick per device to choose which appear in Apple Home. With the Somfy cloud the test only logs in and out and pauses after a rejected login, so that the account is not locked
+- README: section *Several gateways and homes*
+
+### Changed
+
+- The settings form is drawn by the plugin's settings page (same fields and sections as before); saving is blocked while a configuration misses its name, gateway / account or token / password
+- Log: with several gateways the messages name the gateway (e.g. "Connected to gateway 1234-5678-9012 at 192.168.1.10"); a wrong token is reported right away and once as "Token rejected by gateway …", without a "Connected" before it
+- New runtime dependency `@homebridge/plugin-ui-utils` (Homebridge's library for plugin settings pages, no further dependencies)
+
 ## 3.1.0-beta.6 (2026-11-30)
 
 ### Added
