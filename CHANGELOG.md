@@ -14,6 +14,11 @@ Release candidate of version 3.1. Version 3.1 supports the **TaHoma 2.8 update w
 - The settings form is drawn by the plugin's settings page (same fields and sections as before); saving is blocked while a configuration misses its name, gateway / account or token / password
 - Log: with several gateways the messages name the gateway (e.g. "Connected to gateway 1234-5678-9012 at 192.168.1.10"); a wrong token is reported right away and once as "Token rejected by gateway …", without a "Connected" before it
 - New runtime dependency `@homebridge/plugin-ui-utils` (Homebridge's library for plugin settings pages, no further dependencies)
+- Package description shorter (shown when installing the plugin); the credits to dubocr/homebridge-tahoma stay in the README and NOTICE
+
+### Fixed
+
+- Compatibility with Homebridge 2.5.1: built against its type definitions, three heating mappers and the custom characteristics would have loaded the `homebridge` package at runtime (plugins must use `api.hap`). They now take `Perms` and `Formats` from `api.hap`; checked with Homebridge 2.5.1
 
 ## 3.1.0-beta.6 (2026-11-30)
 
