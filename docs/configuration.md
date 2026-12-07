@@ -108,7 +108,7 @@ Only the settings of the section that matches the device have an effect; the oth
 | `defaultPosition` | number | `0` | Only for devices without position feedback (RTS, up/down only): position shown after a command, e.g. `50` |
 | `movementDuration` | number (s) | `0` | Only for devices without position feedback (RTS): time of a full movement from open to closed. Enables intermediate positions – the plugin stops the device after the calculated time (`0` = off) |
 | `offsetMovementDuration` | number (s) | `0` | Used with `movementDuration`: extra time until the device actually starts moving |
-| `lowSpeed` | boolean / string | `false` | Only for roller shutters with low speed (widget `PositionableRollerShutterWithLowSpeedManagement`): use the silent low speed. As string `"HH:MM-HH:MM"` only in that time slot (may span midnight, e.g. `"22:00-07:00"`; JSON config only) |
+| `lowSpeed` | boolean / string | `false` | Only for roller shutters that offer a low speed ("discreet" in the TaHoma app, command `setClosureAndLinearSpeed`, any widget): use the silent low speed. Without that command the log shows a warning and the shutter moves at normal speed. As string `"HH:MM-HH:MM"` only in that time slot (may span midnight, e.g. `"22:00-07:00"`; JSON config only) |
 
 ### Venetian and exterior blinds
 
