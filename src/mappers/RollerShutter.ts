@@ -22,6 +22,8 @@ export default class RollerShutter extends Mapper {
     protected blindsOnRollerShutter;
     protected movementDuration;
     protected offsetMovementDuration;
+    protected lowSpeed;
+    protected lowSpeedSupported = false;
 
     protected cancelTimeout;
 
@@ -32,6 +34,12 @@ export default class RollerShutter extends Mapper {
         this.movementDuration = config['movementDuration'] || 0;
         this.offsetMovementDuration = config['offsetMovementDuration'] || 0;
         this.blindsOnRollerShutter = config['blindsOnRollerShutter'] || false;
+        this.lowSpeed = config['lowSpeed'] || false;
+        // Low speed works with every roller shutter that offers the command, whatever its widget
+        this.lowSpeedSupported = !this.stateless && this.device.hasCommand('setClosureAndLinearSpeed');
+        if (this.lowSpeed && !this.lowSpeedSupported) {
+            this.warn('lowSpeed is set, but the device offers no low speed (command setClosureAndLinearSpeed) – it moves at normal speed');
+        }
     }
 
     protected registerMainService() {
@@ -82,8 +90,30 @@ export default class RollerShutter extends Mapper {
                     return new Command('my');
                 }
             }
+        } else if (this.lowSpeedSupported && this.isLowSpeed) {
+            return new Command('setClosureAndLinearSpeed', [this.reversedValue(value), 'lowspeed']);
         } else {
             return new Command('setClosure', this.reversedValue(value));
+        }
+    }
+
+    /** Whether low speed applies now: `true`, or a time slot "HH:MM-HH:MM" (local time, may wrap around midnight) */
+    protected get isLowSpeed() {
+        if (this.lowSpeed === true) {
+            return true;
+        } else if (typeof this.lowSpeed === 'string') {
+            const parts = this.lowSpeed.split(new RegExp('[-:]')).map((part) => parseInt(part));
+            const date = new Date();
+            const now = date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+            const start = parts[0] * 60 + parts[1];
+            const end = parts[2] * 60 + parts[3];
+            if (end < start) {
+                return now > start || now < end;
+            } else {
+                return now > start && now < end;
+            }
+        } else {
+            return false;
         }
     }
 

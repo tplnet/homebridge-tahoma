@@ -155,7 +155,7 @@
             "lowSpeed": {
               "title": "Low speed",
               "type": "boolean",
-              "description": "Only for roller shutters with low speed (widget PositionableRollerShutterWithLowSpeedManagement): always move with the silent low speed. A time slot such as \"22:00-07:00\" can be set in the JSON config."
+              "description": "Only for roller shutters that offer a low speed (\"discreet\" in the TaHoma app, command setClosureAndLinearSpeed): always move with the silent low speed. A time slot such as \"22:00-07:00\" can be set in the JSON config."
             },
             "blindMode": {
               "title": "Blind mode",
