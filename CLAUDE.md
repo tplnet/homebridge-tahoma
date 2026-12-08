@@ -1,6 +1,6 @@
 # @tplnet/homebridge-tahoma
 
-Based on dubocr/homebridge-tahoma, maintained independently ("Homebridge Somfy TaHoma (tplnet)"; the GitHub repository is no longer shown as a fork), platform name `Tahoma`, drop-in replacement. Since 3.0.0 it supports Somfy TaHoma only (local API and Somfy cloud) and the API client is built in (`src/overkiz/`, derived from the former `homebridge-tahoma-local` and `@tplnet/overkiz-client`, both archived; the client is deprecated on npm).
+Based on dubocr/homebridge-tahoma, maintained independently ("Homebridge Somfy TaHoma (tplnet)"; the GitHub repository is no longer shown as a fork), platform name `Tahoma`, drop-in replacement. Since 3.0.0 it supports Somfy TaHoma only (local API and Somfy cloud) and the API client is built in (`src/overkiz/`, derived from the former local-only plugin `homebridge-tahoma-local` (never published, repository deleted) and `@tplnet/overkiz-client` (archived, deprecated on npm)).
 
 ## Commands
 - `npm run lint`, `npm run build`, `npm audit --omit=dev`
@@ -22,7 +22,7 @@ Based on dubocr/homebridge-tahoma, maintained independently ("Homebridge Somfy T
 
 ## Rules for all tplnet Homebridge projects
 
-These apply to `@tplnet/homebridge-tahoma` and `@tplnet/homebridge-heos-multiroom-audio` (`@tplnet/overkiz-client` and `homebridge-tahoma-local` are archived since 2026-11-23). Keep the projects consistent: a change to the release or check process in one of them goes into all of them. New tplnet projects adopt these rules from the start.
+These apply to `@tplnet/homebridge-tahoma` and `@tplnet/homebridge-heos-multiroom-audio` (`@tplnet/overkiz-client` is archived since 2026-11-23; `homebridge-tahoma-local` was never published and its repository was deleted on 2026-12-08). Keep the projects consistent: a change to the release or check process in one of them goes into all of them. New tplnet projects adopt these rules from the start.
 
 Notes that concern several projects (a change to port, a new rule, what still has to be done in another project) are written into this section – in the `CLAUDE.md` of both projects – not only into a note of a Claude project: every session reads the `CLAUDE.md` of its repository, whichever Claude project it belongs to. When a change in one project still has to be ported to another one, note it here as an open item and remove it once it is done everywhere.
 
