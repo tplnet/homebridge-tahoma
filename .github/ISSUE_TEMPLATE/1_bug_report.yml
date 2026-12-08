@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting! Please check [troubleshooting](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/troubleshooting.md) first.
+        Thanks for reporting! Please check [troubleshooting](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md) first.
         This is a private hobby project: reports are handled best effort, without guarantee. The plugin is tested with Somfy TaHoma only.
         **Security problems:** please don't open an issue, use *Security* → *Report a vulnerability* instead.
   - type: textarea

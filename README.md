@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/tplnet/homebridge-tahoma/master/docs/images/icon.png" width="128" alt="Homebridge Somfy TaHoma (tplnet) icon">
+  <img src="https://raw.githubusercontent.com/tplnet/homebridge-tahoma/main/docs/images/icon.png" width="128" alt="Homebridge Somfy TaHoma (tplnet) icon">
 </p>
 
 # Homebridge Somfy TaHoma (tplnet)
@@ -124,9 +124,9 @@ Then add the platform to your `config.json` (see [Configuration](#configuration)
 
 ### More options
 
-The most important options are `service`, `user` and `password`. All other options – update intervals, hidden devices, scenarios, settings for single devices, several gateways of one installation (TaHoma 2.8) – are described in **[docs/configuration.md](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/configuration.md)**. The settings form of the Homebridge UI explains them as well.
+The most important options are `service`, `user` and `password`. All other options – update intervals, hidden devices, scenarios, settings for single devices, several gateways of one installation (TaHoma 2.8) – are described in **[docs/configuration.md](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/configuration.md)**. The settings form of the Homebridge UI explains them as well.
 
-- **Beta versions:** bigger changes (such as version 3.0.0) are published as a beta first – how to try one: [Beta versions](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/configuration.md#beta-versions).
+- **Beta versions:** bigger changes (such as version 3.0.0) are published as a beta first – how to try one: [Beta versions](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/configuration.md#beta-versions).
 
 ## Several gateways and homes
 
@@ -134,7 +134,7 @@ The most important options are `service`, `user` and `password`. All other optio
 - **A second home, e.g. a holiday home:** add a second configuration in the plugin settings (*add a configuration* above the tabs) – for example the local API at home and the Somfy cloud with the holiday home's own Somfy account. Run it as its own child bridge and add that bridge to the other home in the Home app.
 - The **Connection** tab of the plugin settings finds the gateways in your network, tests every gateway of a configuration and lets you tick which devices appear in Apple Home.
 
-Details: [Several gateways or accounts](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/configuration.md#several-gateways-or-accounts).
+Details: [Several gateways or accounts](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/configuration.md#several-gateways-or-accounts).
 
 ## Local API (recommended)
 
@@ -164,7 +164,7 @@ A device type that is not supported shows up in the log as *"… not supported"*
 
 ## Troubleshooting
 
-Common problems and what to do – gateway not found, certificate errors, `429 QUOTA_EXCEEDED`, states not updated – are described in **[docs/troubleshooting.md](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/troubleshooting.md)**. For a detailed log, set `"debug": true` and restart Homebridge.
+Common problems and what to do – gateway not found, certificate errors, `429 QUOTA_EXCEEDED`, states not updated – are described in **[docs/troubleshooting.md](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md)**. For a detailed log, set `"debug": true` and restart Homebridge.
 
 ## Compatibility and security
 
@@ -192,7 +192,7 @@ Network connections depend on the selected `service`:
 | `somfy_australia` | Only to the Somfy cloud server `https://ha201-1.overkiz.com` (HTTPS) |
 | `somfy_north_america` | Only to the Somfy cloud server `https://ha401-1.overkiz.com` (HTTPS) |
 
-The addresses are fixed in the code ([`src/overkiz/CloudApiClient.ts`](https://github.com/tplnet/homebridge-tahoma/blob/master/src/overkiz/CloudApiClient.ts)); all requests go to the Overkiz end-user API under `/enduser-mobile-web/`. The certificate of the local gateway is checked against the Overkiz root CA, which is built into the plugin – it is not downloaded.
+The addresses are fixed in the code ([`src/overkiz/CloudApiClient.ts`](https://github.com/tplnet/homebridge-tahoma/blob/main/src/overkiz/CloudApiClient.ts)); all requests go to the Overkiz end-user API under `/enduser-mobile-web/`. The certificate of the local gateway is checked against the Overkiz root CA, which is built into the plugin – it is not downloaded.
 
 The **Connection** tab of the plugin settings uses the same connections, only when you click *Search* or *Test connection*.
 
@@ -207,18 +207,18 @@ The package has no install scripts, and its runtime dependencies do not send dat
 
 ## Documentation
 
-- [Configuration](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/configuration.md) – all options, several gateways or accounts, settings for single devices (with screenshots of the settings form), beta versions
-- [Troubleshooting](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/troubleshooting.md) – common problems, debug log, reporting a problem
-- [Releasing](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/releasing.md) – for maintainers
+- [Configuration](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/configuration.md) – all options, several gateways or accounts, settings for single devices (with screenshots of the settings form), beta versions
+- [Troubleshooting](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md) – common problems, debug log, reporting a problem
+- [Releasing](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/releasing.md) – for maintainers
 - [Changelog](CHANGELOG.md)
 
 ## Contributing
 
-Bug reports, device support requests and pull requests are welcome: <https://github.com/tplnet/homebridge-tahoma/issues>. What to include: see [Reporting a problem](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/troubleshooting.md#reporting-a-problem).
+Bug reports, device support requests and pull requests are welcome: <https://github.com/tplnet/homebridge-tahoma/issues>. What to include: see [Reporting a problem](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md#reporting-a-problem).
 
 ## Releasing (maintainers)
 
-See [docs/releasing.md](https://github.com/tplnet/homebridge-tahoma/blob/master/docs/releasing.md).
+See [docs/releasing.md](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/releasing.md).
 
 ## Disclaimer
 
