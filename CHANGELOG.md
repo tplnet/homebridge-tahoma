@@ -1,3 +1,10 @@
+## 3.1.1-beta.1 (2026-12-08)
+
+### Fixed
+
+- **Settings page: removing the last entry of a list is saved again.** Removing the only entry under *Device specific config* (or the last additional gateway) disappeared from the form, but stayed in the configuration after saving. The same applied to the settings of a removed configuration when another one moved up in its place. Technical: the Homebridge UI copies the configuration it gets from a settings page over the old one, so keys that were removed stayed; the settings page now sends them as removed
+- Settings page: the empty entry the form adds to *Device specific config* is no longer saved (an entry without device name had no effect)
+
 ## 3.1.0 (2026-12-08)
 
 Version 3.1 supports the **TaHoma 2.8 update with up to three gateways** in one installation and a **second home** (e.g. a holiday home), and brings a settings page that finds your gateway, tests the connection and lets you choose the devices for Apple Home. Your configuration and accessories stay as they are. Tested as 3.1.0-beta.1 to beta.6 and 3.1.0-rc.1 to rc.3 in a separate test Homebridge and in the maintainer's live system; see the beta sections below for all details.

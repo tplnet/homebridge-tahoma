@@ -105,11 +105,20 @@
   import {
     PLATFORM, DEFAULT_NAME, serviceOf, serviceLabel, configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway,
     missingSettings, describeResult, describeInstallation, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy,
-    setDeviceHidden,
+    setDeviceHidden, withRemovedKeys,
   } from './setup.js';
 
   const $ = (id) => document.getElementById(id);
   let pluginConfig = await homebridge.getPluginConfig();
+  // what the Homebridge UI holds: keys removed since then are sent as undefined (see withRemovedKeys)
+  let uiConfig = pluginConfig;
+
+  /** Hands the configurations to the Homebridge UI (saved with its Save button) */
+  async function sendConfig() {
+    const configs = withRemovedKeys(uiConfig, pluginConfig);
+    uiConfig = pluginConfig;
+    await homebridge.updatePluginConfig(configs);
+  }
   // The settings form is drawn by this page (createForm) for the selected configuration, so that several
   // configurations can be edited (the built-in form of the Homebridge UI only exists for singular plugins)
   const configSchema = await homebridge.getPluginConfigSchema();
@@ -125,7 +134,7 @@
   if (pluginConfig.length === 0) {
     // not configured yet: start with the defaults, like the schema form does
     pluginConfig = [{ platform: PLATFORM, name: DEFAULT_NAME, service: 'local' }];
-    await homebridge.updatePluginConfig(pluginConfig);
+    await sendConfig();
   }
 
   const current = () => pluginConfig[selected] ?? pluginConfig[0];
@@ -137,7 +146,7 @@
     const index = selected;
     form.onChange(async (change) => {
       pluginConfig = pluginConfig.map((config, i) => i === index ? mergeFormChange(config, change, schemaProperties) : config);
-      await homebridge.updatePluginConfig(pluginConfig);
+      await sendConfig();
       renderConfigs();
     });
   }
@@ -230,7 +239,7 @@
   async function setConfigs(configs, newSelected, message) {
     pluginConfig = configs;
     selected = newSelected;
-    await homebridge.updatePluginConfig(pluginConfig);
+    await sendConfig();
     resetResult();
     if (settingsShown) {
       showForm();
@@ -368,13 +377,14 @@
 
   async function toggleDevice(device, hidden) {
     pluginConfig = pluginConfig.map((config, index) => index === selected ? setDeviceHidden(config, device, hidden) : config);
-    await homebridge.updatePluginConfig(pluginConfig);
+    await sendConfig();
     homebridge.toast.info((hidden ? 'Hidden: ' : 'Shown again: ') + device.name + ' – save to apply.');
     renderDevices();
   }
 
   homebridge.addEventListener('configChanged', ({ data }) => {
     pluginConfig = data;
+    uiConfig = data;
     render();
   });
   $('tahoma-config-select').addEventListener('change', (event) => {
