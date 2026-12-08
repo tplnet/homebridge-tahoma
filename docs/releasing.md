@@ -17,9 +17,9 @@ Release notes: before tagging, describe the changes in a `## X.Y.Z` section at t
 
 ## Betas
 
-Larger changes (as for 3.0.0: Somfy TaHoma only, client built in) are developed on their own branch and published as betas first; `master` keeps the released version.
+Larger changes (as for 3.0.0: Somfy TaHoma only, client built in) are developed on their own branch and published as betas first; `main` keeps the released version.
 
-1. Create a branch for the change and bring `master` (e.g. Dependabot updates, fixes) into it regularly: `git merge master`.
+1. Create a branch for the change and bring `main` (e.g. Dependabot updates, fixes) into it regularly: `git merge main`.
 2. **Beta:** add a section at the top of `CHANGELOG.md`, e.g. `## X.Y.Z-beta.1 (date)`, then on the branch: `npm version X.Y.Z-beta.1` (next ones: `npm version prerelease --preid beta`) and `git push --follow-tags`. The workflow stages it with the npm dist-tag **`beta`** and marks the GitHub release as pre-release; `latest` is not affected. Approve on npm as usual.
-3. **Fix in the meantime:** on `master` as usual (`npm version patch`) – it becomes `latest`, betas are not affected.
-4. **Release:** write a `## X.Y.Z (date)` section that combines the changes of all betas, merge the branch into `master`, `npm version X.Y.Z` on `master`, push, approve. Users of the beta get the release as an update.
+3. **Fix in the meantime:** on `main` as usual (`npm version patch`) – it becomes `latest`, betas are not affected.
+4. **Release:** write a `## X.Y.Z (date)` section that combines the changes of all betas, merge the branch into `main`, `npm version X.Y.Z` on `main`, push, approve. Users of the beta get the release as an update.
