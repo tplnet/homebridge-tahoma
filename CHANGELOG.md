@@ -1,3 +1,13 @@
+## 3.1.1 (2026-12-08)
+
+Fixes for the settings page of version 3.1. Tested as 3.1.1-beta.1 and beta.2 in a separate test Homebridge.
+
+### Fixed
+
+- **Settings page: removing the last entry of a list is saved again.** Removing the only entry under *Device specific config* (or the last additional gateway) disappeared from the form, but stayed in the configuration after saving. The same applied to the settings of a removed configuration when another one moved up in its place. Technical: the Homebridge UI copies the configuration it gets from a settings page over the old one, so keys that were removed stayed; the settings page now sends them as removed
+- **A device name or type can no longer be entered twice under *Device specific config*.** Only one of the entries applied (the last one), without notice. The settings page now blocks saving and names the duplicate; a configuration that already contains one (e.g. edited in the JSON config) logs a warning at startup
+- Settings page: the empty entry the form adds to *Device specific config* is no longer saved (an entry without device name had no effect)
+
 ## 3.1.1-beta.2 (2026-12-08)
 
 ### Fixed
