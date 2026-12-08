@@ -66,7 +66,9 @@ fs.mkdirSync(plugins, { recursive: true });
 fs.symlinkSync(root, path.join(plugins, 'homebridge-tahoma'));
 fs.writeFileSync(path.join(storage, 'config.json'), JSON.stringify({
     bridge: { name: 'Smoke Test', username: '0E:11:22:33:44:99', port: HAP_PORT, pin: PIN },
-    platforms: [{ platform: 'Tahoma', name: 'TaHoma', service: 'local', user: '127.0.0.1', password: 'testtoken', tlsInsecure: true, pollingPeriod: 1 }],
+    platforms: [{ platform: 'Tahoma', name: 'TaHoma', service: 'local', user: '127.0.0.1', password: 'testtoken', tlsInsecure: true, pollingPeriod: 1,
+        // the same name twice: warned about at startup
+        devicesConfig: [{ key: 'Garden light', debug: false }, { key: 'Garden light ', debug: false }] }],
 }));
 
 let hbLog = '';
@@ -87,6 +89,7 @@ try {
     await waitFor(() => gatewayLog, /listening/, 'mock gateway');
     await waitFor(() => hbLog, /Configure device Licht/, 'device discovery');
     await waitFor(() => hbLog, /Configure device B.ro kl/, 'device discovery');
+    await waitFor(() => hbLog, /Device specific config: "Garden light" appears more than once/, 'warning about a name given twice');
 
     // Find the On characteristic of "Licht" and switch it on through HAP
     const headers = { 'Authorization': PIN, 'Content-Type': 'application/json' };

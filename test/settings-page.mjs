@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeResult, describeInstallation,
-    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy, setDeviceHidden, withRemovedKeys } =
+    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
 
 let failed = 0;
@@ -111,6 +111,15 @@ check('saving is blocked while a configuration misses required settings', () => 
     assert.match(problems[0], /^TaHoma 2: .*Somfy account/);
     assert.match(problems[1], /^Configuration 3: enter a name/);
     assert.match(problems[2], /^Configuration 3: .*token/);
+});
+check('saving is blocked while a device name or type appears twice under Device specific config', () => {
+    const config = { name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 't',
+        devicesConfig: [{ key: 'Flur', lowSpeed: true }, { key: 'Küche' }, { key: ' Flur ', debug: true }, { key: '' }, {}] };
+    assert.deepEqual(duplicateDeviceKeys(config), ['Flur']);
+    assert.deepEqual(duplicateDeviceKeys({ devicesConfig: [{ key: 'Flur' }, { key: 'flur' }] }), [], 'names are compared as the plugin does (exact)');
+    const problems = configProblems([config]);
+    assert.equal(problems.length, 1);
+    assert.match(problems[0], /^TaHoma: "Flur" appears more than once/);
 });
 const shutter = { label: 'Büro kl.', name: 'Büro kl', uiClass: 'RollerShutter', widget: 'PositionableRollerShutter',
     controllableName: 'io:RollerShutterGenericIOComponent', protocol: 'io' };
