@@ -156,6 +156,24 @@ export function setDeviceHidden(config, device, hidden) {
     return { ...config, exclude: kept };
 }
 
+/**
+ * The configurations to hand to the Homebridge UI. The UI does not replace a configuration but copies the new one over
+ * the old one (Object.assign), so a key that was removed (e.g. the last entry of a list taken away in the form, or a
+ * configuration further down moving up after one was removed) would stay. Such keys are sent as undefined, which
+ * removes them when the UI saves.
+ */
+export function withRemovedKeys(previous, next) {
+    return next.map((config, index) => {
+        const result = { ...config };
+        for (const key of Object.keys(previous?.[index] ?? {})) {
+            if (!(key in result)) {
+                result[key] = undefined;
+            }
+        }
+        return result;
+    });
+}
+
 /** Unique name for a new configuration: "TaHoma 2", "TaHoma 3", … */
 export function newConfigName(configs) {
     const names = new Set(configs.map((config) => String(config?.name ?? '').trim()));
@@ -187,7 +205,17 @@ export function mergeFormChange(config, change, properties) {
             result[key] = value;
         }
     }
-    return { ...result, ...change, platform: config?.platform ?? PLATFORM };
+    const merged = { ...result, ...change, platform: config?.platform ?? PLATFORM };
+    if (Array.isArray(merged.devicesConfig)) {
+        // the form adds an empty entry to a list it shows: only entries with a device name are kept
+        const entries = merged.devicesConfig.filter((entry) => typeof entry?.key === 'string' && entry.key.trim() !== '');
+        if (entries.length > 0) {
+            merged.devicesConfig = entries;
+        } else {
+            delete merged.devicesConfig;
+        }
+    }
+    return merged;
 }
 
 /**

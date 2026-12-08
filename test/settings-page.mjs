@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeResult, describeInstallation,
-    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy, setDeviceHidden } =
+    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy, setDeviceHidden, withRemovedKeys } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
 
 let failed = 0;
@@ -79,6 +79,26 @@ check('form changes: form fields replaced (cleared ones removed), platform and c
     const config = { platform: 'Tahoma', name: 'TaHoma', user: '192.0.2.10', pollingPeriod: 10, exclude: ['Garage'], _bridge: { username: '0E:00' } };
     assert.deepEqual(mergeFormChange(config, { name: 'Home', user: '192.0.2.10', exclude: [] }, properties),
         { platform: 'Tahoma', _bridge: { username: '0E:00' }, name: 'Home', user: '192.0.2.10', exclude: [] });
+});
+check('form changes: device entries without a name (the empty entry the form adds) are dropped, an empty list removed', () => {
+    const properties = { name: {}, devicesConfig: {} };
+    const blank = { reverse: false, lowSpeed: false, debug: false };
+    assert.deepEqual(mergeFormChange({ platform: 'Tahoma' }, { name: 'TaHoma', devicesConfig: [blank] }, properties),
+        { platform: 'Tahoma', name: 'TaHoma' });
+    assert.deepEqual(mergeFormChange({ platform: 'Tahoma' }, { name: 'TaHoma', devicesConfig: [{ key: ' ' }, { key: 'Flur', lowSpeed: true }] }, properties),
+        { platform: 'Tahoma', name: 'TaHoma', devicesConfig: [{ key: 'Flur', lowSpeed: true }] });
+});
+check('removed keys are sent as undefined, so that the Homebridge UI (which copies over the old configuration) drops them', () => {
+    const before = [{ platform: 'Tahoma', name: 'A', devicesConfig: [{ key: 'Flur' }], additionalGateways: [{ gateway: 'x' }] }, { platform: 'Tahoma', name: 'B' }];
+    const after = [{ platform: 'Tahoma', name: 'A' }, { platform: 'Tahoma', name: 'B', exclude: ['io'] }];
+    const sent = withRemovedKeys(before, after);
+    assert.ok('devicesConfig' in sent[0] && sent[0].devicesConfig === undefined);
+    assert.ok('additionalGateways' in sent[0] && sent[0].additionalGateways === undefined);
+    assert.deepEqual(JSON.parse(JSON.stringify(sent)), after, 'saved as JSON the removed keys are gone');
+    assert.ok(!('devicesConfig' in after[0]), 'the configurations themselves are not changed');
+    // a configuration moving up after the first one was removed: the keys of the old first one are cleared
+    assert.deepEqual(JSON.parse(JSON.stringify(withRemovedKeys(before, [after[1]]))), [after[1]]);
+    assert.ok('devicesConfig' in withRemovedKeys(before, [after[1]])[0]);
 });
 check('saving is blocked while a configuration misses required settings', () => {
     assert.deepEqual(configProblems([{ name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 't' }]), []);
