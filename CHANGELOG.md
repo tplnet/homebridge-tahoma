@@ -1,3 +1,9 @@
+## 3.1.1-beta.2 (2026-12-08)
+
+### Fixed
+
+- **A device name or type can no longer be entered twice under *Device specific config*.** Only one of the entries applied (the last one), without notice. The settings page now blocks saving and names the duplicate; a configuration that already contains one (e.g. edited in the JSON config) logs a warning at startup
+
 ## 3.1.1-beta.1 (2026-12-08)
 
 ### Fixed

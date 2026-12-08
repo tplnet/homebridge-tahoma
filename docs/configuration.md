@@ -62,6 +62,8 @@ The plugin settings have two tabs: **Settings** (the form) and **Connection**. *
 
 Most devices work without any extra settings. `devicesConfig` (settings form: *Device specific config*) is only needed to adapt single devices or device types – for example a roller shutter installed the wrong way round, or an RTS shutter without position feedback.
 
+One entry per device name or type: a name given twice is refused by the settings page (with the JSON config the last entry applies and the log shows a warning). A device can match several entries – its name and its type – and then gets the settings of both, the entry with its name winning.
+
 <details>
 <summary>Screenshots of the settings form</summary>
 

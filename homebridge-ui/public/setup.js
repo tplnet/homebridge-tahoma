@@ -218,6 +218,19 @@ export function mergeFormChange(config, change, properties) {
     return merged;
 }
 
+/** Device names or types that appear in more than one entry of *Device specific config* (only one of them would apply) */
+export function duplicateDeviceKeys(config) {
+    const seen = new Set();
+    const duplicates = new Set();
+    for (const entry of Array.isArray(config?.devicesConfig) ? config.devicesConfig : []) {
+        const key = typeof entry?.key === 'string' ? entry.key.trim() : '';
+        if (key !== '') {
+            (seen.has(key) ? duplicates : seen).add(key);
+        }
+    }
+    return [...duplicates];
+}
+
 /**
  * Problems that prevent saving, one text per configuration (the form drawn by this page is not checked by the
  * Homebridge UI itself): missing name, gateway / account or token / password, additional gateway without token.
@@ -232,6 +245,9 @@ export function configProblems(configs) {
         const missing = missingSettings(config);
         if (missing) {
             problems.push((name ?? 'Configuration ' + (index + 1)) + ': ' + missing.replace(' (or search for gateways below)', ''));
+        }
+        for (const key of duplicateDeviceKeys(config)) {
+            problems.push((name ?? 'Configuration ' + (index + 1)) + ': "' + key + '" appears more than once under Device specific config – combine the entries into one.');
         }
         return problems;
     });

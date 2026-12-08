@@ -71,8 +71,16 @@ export class Platform implements DynamicPlatformPlugin {
         this.exclude.push(...DEFAULT_EXCLUDE);
         this.exposeScenarios = Array.isArray(config.exposeScenarios) ? parseNameList(config.exposeScenarios) : config.exposeScenarios;
         // Entries without a device name (e.g. an empty entry added by the settings form) apply to nothing: skip them
+        // A name or type given twice: only the last entry applies
         config.devicesConfig?.filter((x) => typeof x?.key === 'string' && x.key.trim() !== '')
-            .forEach((x) => this.devicesConfig[x.key.trim()] = x);
+            .forEach((x) => {
+                const key = x.key.trim();
+                if (this.devicesConfig[key] !== undefined) {
+                    log.warn(`Device specific config: "${key}" appears more than once – only the last entry is used.`,
+                        'Combine the entries into one.');
+                }
+                this.devicesConfig[key] = x;
+            });
 
         const logger = Object.assign({}, log, {
             debug: (...args) => {
