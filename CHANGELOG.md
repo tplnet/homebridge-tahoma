@@ -1,14 +1,6 @@
-## 3.1.0-rc.3 (2026-12-07)
+## 3.1.0 (2026-12-08)
 
-Release candidate of version 3.1 (rc.2 plus the fix below; see 3.1.0-rc.2 for everything new in 3.1).
-
-### Fixed
-
-- **Low speed for more roller shutters** ([#10](https://github.com/tplnet/homebridge-tahoma/issues/10)): `lowSpeed` now works with every roller shutter that offers the silent low speed ("discreet" in the TaHoma app), e.g. `PositionableTiltedRollerShutter` – before, it only worked with the widget `PositionableRollerShutterWithLowSpeedManagement` and was ignored silently for the others. A roller shutter without low speed moves at normal speed and the log shows a warning at startup. Technical: the command `setClosureAndLinearSpeed` is used when the device offers it; with `PositionableRollerShutterWithLowSpeedManagement` the other roller shutter settings (e.g. `reverse`) now apply as well
-
-## 3.1.0-rc.2 (2026-11-30)
-
-Release candidate of version 3.1. Version 3.1 supports the **TaHoma 2.8 update with up to three gateways** in one installation and a **second home** (e.g. a holiday home), and brings a settings page that finds your gateway, tests the connection and lets you choose the devices for Apple Home. Your configuration and accessories stay as they are. Tested as 3.1.0-beta.1 to beta.6 in a separate test Homebridge; see the beta sections below for all details.
+Version 3.1 supports the **TaHoma 2.8 update with up to three gateways** in one installation and a **second home** (e.g. a holiday home), and brings a settings page that finds your gateway, tests the connection and lets you choose the devices for Apple Home. Your configuration and accessories stay as they are. Tested as 3.1.0-beta.1 to beta.6 and 3.1.0-rc.1 to rc.3 in a separate test Homebridge and in the maintainer's live system; see the beta sections below for all details.
 
 ### Added
 
@@ -27,6 +19,7 @@ Release candidate of version 3.1. Version 3.1 supports the **TaHoma 2.8 update w
 ### Fixed
 
 - Compatibility with Homebridge 2.5.1: built against its type definitions, three heating mappers and the custom characteristics would have loaded the `homebridge` package at runtime (plugins must use `api.hap`). They now take `Perms` and `Formats` from `api.hap`; checked with Homebridge 2.5.1
+- **Low speed for more roller shutters** ([#10](https://github.com/tplnet/homebridge-tahoma/issues/10)): `lowSpeed` now works with every roller shutter that offers the silent low speed ("discreet" in the TaHoma app), e.g. `PositionableTiltedRollerShutter` – before, it only worked with the widget `PositionableRollerShutterWithLowSpeedManagement` and was ignored silently for the others. A roller shutter without low speed moves at normal speed and the log shows a warning at startup. Technical: the command `setClosureAndLinearSpeed` is used when the device offers it; with `PositionableRollerShutterWithLowSpeedManagement` the other roller shutter settings (e.g. `reverse`) now apply as well
 
 ## 3.1.0-beta.6 (2026-11-30)
 
