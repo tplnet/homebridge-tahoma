@@ -50,6 +50,7 @@ Notes that concern several projects (a change to port, a new rule, what still ha
 - Every workflow has a top-level `permissions:` block, read-only (`contents: read`) unless it needs more; jobs that need more ask for it themselves (publish: `contents: write`, `id-token: write`; CodeQL: `security-events: write`).
 - `npm audit signatures` runs next to the CVE check in `compat.yml` and `publish.yml` and is listed under "Checked for this release" (`scripts/release-notes.mjs`).
 - `codeql.yml` (CodeQL, `security-extended`, on main, pull requests and weekly) and `scorecard.yml` (OpenSSF Scorecard, results published) – same files in all projects, badges in the README.
+- Scorecard findings (first run 2026-12-13, HEOS): **fixed** – Token-Permissions (top-level `permissions` read-only, write only in the job that needs it; also `release-notes.yml`), Vulnerabilities (Scorecard also counts dev dependencies: keep the full `npm audit` clean, `npm audit fix` for the lock file), Pinned-Dependencies for npm in `publish.yml` (exact `npm@X.Y.Z` instead of `npm@latest`, update it by hand; Scorecard still asks for a hash, so the alert is dismissed as well). **Dismissed with a reason** (won't fix): Pinned-Dependencies for `npm install --no-save homebridge@latest` / `@${{ matrix.homebridge }}` (intended: the compatibility tests use the newest Homebridge), Maintained (repository younger than 90 days, goes away by itself), Code-Review and Branch-Protection (single maintainer, no second reviewer; `main` is protected against deletion and force pushes), Fuzzing, CII-Best-Practices. Handle the same findings in all projects the same way.
 - Repository settings (done by the maintainer): secret scanning with push protection; tag ruleset `v*` (restrict creation, update, deletion; bypass: repository admin).
 - The README section "Compatibility and security" / "Security" lists these measures.
 - Added 2026-12-13 in `@tplnet/homebridge-tahoma` 3.2.0-beta.3 and in `@tplnet/homebridge-heos-multiroom-audio` (workflows only).
@@ -80,5 +81,6 @@ Notes that concern several projects (a change to port, a new rule, what still ha
 
 ### Git and security
 - Commit as `tplnet <tplnet@users.noreply.github.com>`; never put the maintainer's real name or e-mail into commits or files.
+- Commit messages describe the change in this repository only – no reference to the other project (e.g. no "as in HEOS" / "ported from TaHoma"), even when the same change is made in both.
 - The default branch is `main` in all projects (TaHoma renamed from `master` on 2026-12-08); it is protected against deletion and force pushes. Security issues: private vulnerability reporting (see `SECURITY.md`).
 - Never commit credentials, tokens or gateway PINs; mask them in logs and issues.
