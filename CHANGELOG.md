@@ -1,3 +1,10 @@
+## 3.2.0-beta.2 (2026-12-13)
+
+### Changed
+
+- Log: clearer message when the password / token cannot be read (key file missing or from another installation): *"… (e.g. a new installation). Enter it again in the plugin settings – the plugin does nothing until the configuration is fixed."*
+- README: the encryption of token and password listed under *Compatibility and security*
+
 ## 3.2.0-beta.1 (2026-12-13)
 
 ### Changed
