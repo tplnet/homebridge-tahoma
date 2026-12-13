@@ -63,8 +63,8 @@ check('plain, empty, missing and already obfuscated values pass unchanged', () =
 });
 check('missing key file, other key and damaged value are reported clearly', () => {
     const hidden = conceal('testtoken', key);
-    assert.throws(() => reveal(hidden, undefined), /key file tahoma-secret\.key is missing.*enter it again/);
-    assert.throws(() => reveal(hidden, otherKey), /cannot be read with the key file.*enter it again/);
+    assert.throws(() => reveal(hidden, undefined), /key file tahoma-secret\.key is missing.*\. Enter it again/);
+    assert.throws(() => reveal(hidden, otherKey), /cannot be read with the key file.*\. Enter it again/);
     assert.throws(() => reveal(hidden.slice(0, -4) + 'AAAA', key), /cannot be read/);
 });
 check('damaged key file is reported', () => {

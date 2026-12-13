@@ -34,7 +34,7 @@ export function loadKey(storagePath: string | undefined, create = false): Buffer
     const read = () => {
         const key = Buffer.from(fs.readFileSync(file, 'utf8').trim(), 'hex');
         if (key.length !== 32) {
-            throw new Error(`The key file ${file} is damaged – remove it and enter the password / token again in the plugin settings`);
+            throw new Error(`The key file ${file} is damaged. Remove it and enter the password / token again in the plugin settings`);
         }
         return key;
     };
@@ -76,7 +76,7 @@ export function reveal<T>(value: T, key: Buffer | undefined): T | string {
     }
     if (!key) {
         throw new Error(`The password / token in the configuration is saved encrypted, but the key file ${KEY_FILE} is missing `
-            + 'in the Homebridge storage directory (e.g. a new installation) – enter it again in the plugin settings');
+            + 'in the Homebridge storage directory (e.g. a new installation). Enter it again in the plugin settings');
     }
     try {
         const raw = Buffer.from(value.slice(SECRET_PREFIX.length), 'base64url');
@@ -85,7 +85,7 @@ export function reveal<T>(value: T, key: Buffer | undefined): T | string {
         return Buffer.concat([decipher.update(raw.subarray(28)), decipher.final()]).toString('utf8');
     } catch {
         throw new Error(`The password / token in the configuration cannot be read with the key file ${KEY_FILE} (saved with `
-            + 'another key, e.g. from a different installation) – enter it again in the plugin settings');
+            + 'another key, e.g. from a different installation). Enter it again in the plugin settings');
     }
 }
 
