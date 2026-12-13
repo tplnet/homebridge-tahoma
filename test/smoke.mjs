@@ -8,6 +8,7 @@ import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+const { conceal, loadKey } = await import(new URL('../dist/secret.js', import.meta.url).href);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tahoma-local-smoke-'));
@@ -62,11 +63,14 @@ children.push(gateway);
 const storage = path.join(tmp, 'storage');
 const plugins = path.join(tmp, 'plugins', '@tplnet');
 fs.mkdirSync(storage, { recursive: true });
+// key of this installation, as the plugin settings create it when a token is saved
+const key = loadKey(storage, true);
 fs.mkdirSync(plugins, { recursive: true });
 fs.symlinkSync(root, path.join(plugins, 'homebridge-tahoma'));
 fs.writeFileSync(path.join(storage, 'config.json'), JSON.stringify({
     bridge: { name: 'Smoke Test', username: '0E:11:22:33:44:99', port: HAP_PORT, pin: PIN },
-    platforms: [{ platform: 'Tahoma', name: 'TaHoma', service: 'local', user: '127.0.0.1', password: 'testtoken', tlsInsecure: true, pollingPeriod: 1,
+    // token stored obfuscated, as the settings page saves it
+    platforms: [{ platform: 'Tahoma', name: 'TaHoma', service: 'local', user: '127.0.0.1', password: conceal('testtoken', key), tlsInsecure: true, pollingPeriod: 1,
         // the same name twice: warned about at startup
         devicesConfig: [{ key: 'Garden light', debug: false }, { key: 'Garden light ', debug: false }] }],
 }));

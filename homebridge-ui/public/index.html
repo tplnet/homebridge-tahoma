@@ -109,15 +109,35 @@
   } from './setup.js';
 
   const $ = (id) => document.getElementById(id);
-  let pluginConfig = await homebridge.getPluginConfig();
+  // Password and tokens are saved encrypted ("enc:v1:…", see src/secret.ts): readable on this page, encrypted
+  // again when handed to the Homebridge UI. The server part of the page does both, nothing leaves this computer.
+  const reveal = async (configs) => {
+    try {
+      return await homebridge.request('/reveal', configs);
+    } catch {
+      return configs;
+    }
+  };
+  let pluginConfig = await reveal(await homebridge.getPluginConfig());
   // what the Homebridge UI holds: keys removed since then are sent as undefined (see withRemovedKeys)
   let uiConfig = pluginConfig;
+  let sending = Promise.resolve();
 
-  /** Hands the configurations to the Homebridge UI (saved with its Save button) */
-  async function sendConfig() {
-    const configs = withRemovedKeys(uiConfig, pluginConfig);
-    uiConfig = pluginConfig;
-    await homebridge.updatePluginConfig(configs);
+  /** Hands the configurations to the Homebridge UI (saved with its Save button), one after the other */
+  function sendConfig() {
+    const configs = pluginConfig;
+    sending = sending.then(async () => {
+      let concealed = configs;
+      try {
+        concealed = await homebridge.request('/conceal', configs);
+      } catch (error) {
+        console.warn('Password / token could not be encrypted, saved as entered:', error?.message ?? error);
+      }
+      const update = withRemovedKeys(uiConfig, concealed);
+      uiConfig = configs;
+      await homebridge.updatePluginConfig(update);
+    });
+    return sending;
   }
   // The settings form is drawn by this page (createForm) for the selected configuration, so that several
   // configurations can be edited (the built-in form of the Homebridge UI only exists for singular plugins)
@@ -382,9 +402,9 @@
     renderDevices();
   }
 
-  homebridge.addEventListener('configChanged', ({ data }) => {
-    pluginConfig = data;
-    uiConfig = data;
+  homebridge.addEventListener('configChanged', async ({ data }) => {
+    pluginConfig = await reveal(data);
+    uiConfig = pluginConfig;
     render();
   });
   $('tahoma-config-select').addEventListener('change', (event) => {

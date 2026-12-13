@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { testConnection, testInstallation } = await import(path.join(root, 'dist/setupCheck.js'));
+const { conceal, loadKey } = await import(path.join(root, 'dist/secret.js'));
+const key = loadKey(fs.mkdtempSync(path.join(os.tmpdir(), 'tahoma-setup-key-')), true);
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tahoma-setup-check-'));
 execFileSync('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1', '-subj', '/CN=localhost',
     '-keyout', path.join(tmp, 'key.pem'), '-out', path.join(tmp, 'cert.pem')], { stdio: 'ignore' });
@@ -43,6 +45,16 @@ await check('local: wrong token is reported', async () => {
 await check('local: gateway/token aliases are accepted', async () => {
     const result = await testConnection({ service: 'local', gateway: '127.0.0.1', token: 'testtoken', tlsInsecure: true });
     assert.equal(result.ok, true, result.message);
+});
+await check('local: token saved obfuscated ("enc:v1:…") is read with the key, a missing key reported', async () => {
+    const result = await testConnection({ service: 'local', user: '127.0.0.1', password: conceal('testtoken', key), tlsInsecure: true }, key);
+    assert.equal(result.ok, true, result.message);
+    const both = await testInstallation({ service: 'local', user: '127.0.0.1', password: conceal('testtoken', key), tlsInsecure: true,
+        additionalGateways: [{ gateway: '127.0.0.2', token: conceal('testtoken', key) }] }, key);
+    assert.ok(both.gateways.every((g) => g.ok), JSON.stringify(both.gateways));
+    const noKey = await testConnection({ service: 'local', user: '127.0.0.1', password: conceal('testtoken', key), tlsInsecure: true });
+    assert.equal(noKey.ok, false);
+    assert.match(noKey.message, /key file .* is missing/);
 });
 await check('invalid gateway is reported without a connection', async () => {
     const result = await testConnection({ service: 'local', user: 'not-a-gateway', password: 'x' });

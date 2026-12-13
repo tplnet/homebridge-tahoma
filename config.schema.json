@@ -58,7 +58,7 @@
       "password": {
         "title": "Password / token",
         "type": "string",
-        "description": "Local API: token generated in the TaHoma app (Developer Mode). Cloud: password of your account."
+        "description": "Local API: token generated in the TaHoma app (Developer Mode). Cloud: password of your account. Saved encrypted (\"enc:v1:…\") in config.json, with the key of this installation in tahoma-secret.key."
       },
       "additionalGateways": {
         "title": "Additional gateways (local API only)",

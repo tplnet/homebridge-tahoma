@@ -8,6 +8,7 @@ import Device from './overkiz/models/Device.js';
 import { discoverGateways, FoundGateway } from './overkiz/Mdns.js';
 import { DEFAULT_EXCLUDE } from './defaultExclude.js';
 import { hapName } from './hapName.js';
+import { reveal } from './secret.js';
 
 export interface SetupConfig {
     service?: string;
@@ -71,10 +72,15 @@ export function summarizeDevices(data: unknown[]): DeviceSummary[] {
  * Somfy cloud: logs in once and out again; the device list is not read (limited per day by Somfy).
  * After a rejected cloud login further tests are paused, so that the account is not locked.
  */
-export async function testConnection(config: SetupConfig): Promise<CheckResult> {
+export async function testConnection(config: SetupConfig, key?: Buffer): Promise<CheckResult> {
     const service = String(config.service ?? 'somfy_europe').toLowerCase();
     const user = config.user ?? config.gateway ?? '';
-    const password = config.password ?? config.token ?? '';
+    let password: string;
+    try {
+        password = String(reveal(config.password ?? config.token ?? '', key));
+    } catch (error: any) {
+        return { ok: false, message: error.message };
+    }
     const lines: string[] = [];
     const log = collector(lines);
 
@@ -127,7 +133,8 @@ export interface InstallationCheck {
  * Tests all gateways of a configuration: the first one (user/password) and, with the local API, the additional gateways.
  * The devices of all gateways are combined like the plugin does it (a device reported by several gateways counts once).
  */
-export async function testInstallation(config: SetupConfig & { additionalGateways?: { gateway?: string; token?: string }[] })
+export async function testInstallation(config: SetupConfig & { additionalGateways?: { gateway?: string; token?: string }[] },
+    key?: Buffer)
     : Promise<InstallationCheck> {
     const local = String(config.service ?? 'somfy_europe').toLowerCase() === 'local';
     const first = local ? 'Gateway ' + (config.user ?? config.gateway ?? '') : 'Somfy cloud';
@@ -144,7 +151,7 @@ export async function testInstallation(config: SetupConfig & { additionalGateway
     }
     const gateways: GatewayCheck[] = [];
     for (const entry of entries) {
-        gateways.push({ label: entry.label, ...await testConnection(entry.config) });
+        gateways.push({ label: entry.label, ...await testConnection(entry.config, key) });
     }
     if (!local) {
         return { gateways };
