@@ -84,6 +84,11 @@ export function describeError(error: any): string {
     if (error instanceof HttpError) {
         return error.message;
     }
+    if (error?.code === 'ERR_TLS_CERT_ALTNAME_INVALID') {
+        // the certificate belongs to another gateway than the configured PIN
+        return 'The device answering is not the configured gateway (' + error.message + ') – if you replaced the gateway, '
+            + 'search for it again in the plugin settings (Connection tab) and use the new one';
+    }
     if (typeof error?.code === 'string' && /CERT|SELF_SIGNED|ALTNAME|SIGNATURE/.test(error.code)) {
         return 'TLS error ' + error.code + ': ' + error.message
             + ' – if your gateway certificate is not accepted, set "tlsInsecure": true';

@@ -105,7 +105,7 @@
   import {
     PLATFORM, DEFAULT_NAME, serviceOf, serviceLabel, configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway,
     missingSettings, describeResult, describeInstallation, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy,
-    setDeviceHidden, withRemovedKeys,
+    setDeviceHidden, withRemovedKeys, withGatewayPins,
   } from './setup.js';
 
   const $ = (id) => document.getElementById(id);
@@ -357,6 +357,16 @@
       lastCheck = await homebridge.request('/test', current());
     } catch (error) {
       lastCheck = { gateways: [{ ok: false, message: error?.message ?? String(error) }] };
+    }
+    // gateways given by their IP address: keep the PIN they reported, so that only these gateways are accepted
+    const pinned = withGatewayPins(current(), lastCheck);
+    if (pinned.added.length > 0) {
+      pluginConfig = pluginConfig.map((config, index) => index === selected ? pinned.config : config);
+      await sendConfig();
+      homebridge.toast.info('Gateway PIN ' + pinned.added.join(', ') + ' added: the connection is only accepted from this gateway. Save to apply.');
+      if (settingsShown) {
+        showForm();
+      }
     }
     renderDevices();
     $('tahoma-testing').classList.add('d-none');

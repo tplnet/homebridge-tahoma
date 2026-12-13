@@ -16,6 +16,8 @@ export interface SetupConfig {
     password?: string;
     gateway?: string;
     token?: string;
+    /** with an IP address: PIN of the gateway, binds the connection to it */
+    gatewayPin?: string;
     tlsInsecure?: boolean;
 }
 
@@ -34,6 +36,8 @@ export interface CheckResult {
     ok: boolean;
     message: string;
     apiVersion?: string;
+    /** PIN the gateway reports (local API), e.g. to bind a gateway given by its IP address */
+    pin?: string;
     devices?: DeviceSummary[];
 }
 
@@ -87,11 +91,12 @@ export async function testConnection(config: SetupConfig, key?: Buffer): Promise
     if (service === 'local') {
         let api: LocalApiClient | undefined;
         try {
-            api = new LocalApiClient(log, user, password, config.tlsInsecure === true);
+            api = new LocalApiClient(log, user, password, config.tlsInsecure === true, { pin: config.gatewayPin });
             await api.connect();
             const version = (await api.get('/apiVersion', false))?.protocolVersion;
             const devices = summarizeDevices(await api.get('/setup/devices', false) ?? []);
-            return { ok: true, message: lines.find((line) => line.startsWith('Connected')) ?? 'Connected', apiVersion: version, devices };
+            const message = lines.find((line) => line.startsWith('Connected')) ?? 'Connected';
+            return { ok: true, message, apiVersion: version, pin: api.reportedPin, devices };
         } catch (error) {
             return { ok: false, message: errorText(error) };
         } finally {
@@ -133,7 +138,7 @@ export interface InstallationCheck {
  * Tests all gateways of a configuration: the first one (user/password) and, with the local API, the additional gateways.
  * The devices of all gateways are combined like the plugin does it (a device reported by several gateways counts once).
  */
-export async function testInstallation(config: SetupConfig & { additionalGateways?: { gateway?: string; token?: string }[] },
+export async function testInstallation(config: SetupConfig & { additionalGateways?: { gateway?: string; token?: string; pin?: string }[] },
     key?: Buffer)
     : Promise<InstallationCheck> {
     const local = String(config.service ?? 'somfy_europe').toLowerCase() === 'local';
@@ -145,7 +150,8 @@ export async function testInstallation(config: SetupConfig & { additionalGateway
             if (gateway !== '' && !entries.some((e) => e.label === 'Gateway ' + gateway)) {
                 const password = String(entry?.token ?? '').trim();
                 const tlsInsecure = config.tlsInsecure;
-                entries.push({ label: 'Gateway ' + gateway, config: { service: 'local', user: gateway, password, tlsInsecure } });
+                entries.push({ label: 'Gateway ' + gateway,
+                    config: { service: 'local', user: gateway, password, gatewayPin: entry?.pin, tlsInsecure } });
             }
         }
     }

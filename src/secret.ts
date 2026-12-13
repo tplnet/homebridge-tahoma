@@ -25,13 +25,16 @@ export function isConcealed(value: unknown): value is string {
 /**
  * The key of this installation from the storage directory; undefined if there is none yet.
  * With create, a new random key is written first (only the Homebridge user may read it).
+ * A key file that others may read (e.g. restored from a backup or copied) is restricted to the Homebridge user again;
+ * warn is told about it.
  */
-export function loadKey(storagePath: string | undefined, create = false): Buffer | undefined {
+export function loadKey(storagePath: string | undefined, create = false, warn?: (message: string) => void): Buffer | undefined {
     if (!storagePath) {
         return undefined;
     }
     const file = path.join(storagePath, KEY_FILE);
     const read = () => {
+        restrictAccess(file, warn);
         const key = Buffer.from(fs.readFileSync(file, 'utf8').trim(), 'hex');
         if (key.length !== 32) {
             throw new Error(`The key file ${file} is damaged. Remove it and enter the password / token again in the plugin settings`);
@@ -56,6 +59,24 @@ export function loadKey(storagePath: string | undefined, create = false): Buffer
         }
     }
     return read();
+}
+
+/** Makes the key file readable only by its owner (the Homebridge user) if others may read or change it */
+function restrictAccess(file: string, warn?: (message: string) => void) {
+    if (process.platform === 'win32') {
+        return;
+    }
+    const mode = fs.statSync(file).mode & 0o777;
+    if ((mode & 0o077) === 0) {
+        return;
+    }
+    try {
+        fs.chmodSync(file, 0o600);
+        warn?.(`The key file ${file} could be read by other users (mode ${mode.toString(8)}) – restricted to the Homebridge user.`);
+    } catch (error: any) {
+        warn?.(`The key file ${file} can be read by other users (mode ${mode.toString(8)}) and could not be restricted `
+            + `(${error?.message ?? error}). Make it readable only by the Homebridge user (chmod 600).`);
+    }
 }
 
 /** Encrypts a password or token with the key; empty, non-string and already encrypted values are returned unchanged */

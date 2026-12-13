@@ -101,10 +101,11 @@ export class Platform implements DynamicPlatformPlugin {
                 + 'or the original homebridge-tahoma. The plugin does nothing until then.');
             return;
         }
-        const clientConfig = (user: string, password: string) => ({
+        const clientConfig = (user: string, password: string, pin?: string) => ({
             service,
             user,
             password,
+            pin,
             tlsInsecure: config['tlsInsecure'],
             pollingPeriod: config['pollingPeriod'],
             execPollingPeriod: config['execPollingPeriod'],
@@ -113,7 +114,7 @@ export class Platform implements DynamicPlatformPlugin {
         // password / tokens may be saved encrypted ("enc:v1:…") with the key of this installation, see secret.ts
         let key: Buffer | undefined;
         try {
-            key = loadKey(this.api.user.storagePath());
+            key = loadKey(this.api.user.storagePath(), false, (message) => this.log.warn(message));
         } catch (error: any) {
             this.log.error(error?.message ?? String(error));
         }
@@ -121,7 +122,7 @@ export class Platform implements DynamicPlatformPlugin {
             // gateway / token (names of homebridge-tahoma-local) are accepted as aliases for the local API
             const user = config['user'] ?? config['gateway'];
             const password = reveal(config['password'] ?? config['token'], key);
-            (this as { client: Client }).client = new Client(logger, clientConfig(user, password));
+            (this as { client: Client }).client = new Client(logger, clientConfig(user, password, config['gatewayPin']));
             this.clients.push(this.client);
             this.gatewayLabels.push(service === 'local' ? 'Gateway ' + user : 'Somfy cloud');
         } catch (error: any) {
@@ -143,7 +144,7 @@ export class Platform implements DynamicPlatformPlugin {
                     continue;
                 }
                 try {
-                    this.clients.push(new Client(logger, clientConfig(gateway, String(reveal(entry.token, key) ?? '').trim())));
+                    this.clients.push(new Client(logger, clientConfig(gateway, String(reveal(entry.token, key) ?? '').trim(), entry.pin)));
                     this.gatewayLabels.push('Gateway ' + gateway);
                 } catch (error: any) {
                     this.log.error('Additional gateway ' + gateway + ': ' + (error?.message ?? String(error))

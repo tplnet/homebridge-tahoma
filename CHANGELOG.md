@@ -1,3 +1,11 @@
+## 3.2.0-beta.3 (2026-12-13)
+
+### Security
+
+- **Connection bound to your gateway also with an IP address.** With the gateway given by its PIN the plugin already checked that the gateway certificate belongs to exactly this gateway; with an IP address (recommended) any gateway certificate of Overkiz was accepted. The new option *Gateway PIN* (`gatewayPin`, and `pin` for *Additional gateways*) binds the connection to the gateway with this PIN. The *Connection* tab fills it in: *Use as gateway* / *Add as further gateway* take the PIN found in the network, and a successful *Test connection* adds the PIN the gateway reports (save to apply). If another device answers, the log says so: *"The device answering is not the configured gateway … – if you replaced the gateway, search for it again in the plugin settings"*. The log names the gateway as "Connected to gateway <PIN> at <IP>" also with an IP address
+- **Build and release chain:** GitHub Actions pinned to commits, read-only workflow permissions by default, `npm audit signatures` in the compatibility check and before every release (also listed under "Checked for this release"), CodeQL code analysis and OpenSSF Scorecard (badges in the README)
+- **Key file restricted to the Homebridge user:** if `tahoma-secret.key` can be read by other users (e.g. after restoring a backup or copying it), the plugin makes it readable only by the Homebridge user again and logs a warning
+
 ## 3.2.0-beta.2 (2026-12-13)
 
 ### Changed

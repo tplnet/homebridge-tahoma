@@ -12,6 +12,8 @@ export interface ClientConfig {
     user: string;
     /** Local API: token from the TaHoma app. Cloud: account password */
     password: string;
+    /** Local API with an IP address: PIN of the gateway, binds the connection to that gateway */
+    pin?: string;
     /** Local API only: skip the TLS certificate check of the gateway */
     tlsInsecure?: boolean;
     /** Event polling in seconds (default 5 local, 60 cloud) */
@@ -102,7 +104,7 @@ export default class Client extends EventEmitter {
         }
 
         this.api = this.isLocal
-            ? new LocalApiClient(log, config.user, config.password, config.tlsInsecure === true)
+            ? new LocalApiClient(log, config.user, config.password, config.tlsInsecure === true, { pin: config.pin })
             : new CloudApiClient(log, service, config.user, config.password);
         this.api.on('connect', () => {
             this.emit('connect');

@@ -67,6 +67,21 @@ check('missing key file, other key and damaged value are reported clearly', () =
     assert.throws(() => reveal(hidden, otherKey), /cannot be read with the key file.*\. Enter it again/);
     assert.throws(() => reveal(hidden.slice(0, -4) + 'AAAA', key), /cannot be read/);
 });
+check('a key file others may read (e.g. restored from a backup) is restricted to the owner again, with a warning', () => {
+    if (process.platform === 'win32') {
+        return;
+    }
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tahoma-secret-mode-'));
+    const created = loadKey(dir, true);
+    fs.chmodSync(path.join(dir, KEY_FILE), 0o644);
+    const warnings = [];
+    assert.deepEqual(loadKey(dir, false, (message) => warnings.push(message)), created, 'the key itself is unchanged');
+    assert.equal(fs.statSync(path.join(dir, KEY_FILE)).mode & 0o777, 0o600);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0], /could be read by other users \(mode 644\) – restricted/);
+    loadKey(dir, false, (message) => warnings.push(message));
+    assert.equal(warnings.length, 1, 'no warning once restricted');
+});
 check('damaged key file is reported', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tahoma-secret-bad-'));
     fs.writeFileSync(path.join(dir, KEY_FILE), 'abc\n');

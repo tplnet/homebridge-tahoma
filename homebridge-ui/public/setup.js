@@ -44,10 +44,21 @@ export function isUsed(config, found) {
     return serviceOf(config) === 'local' && gatewaysOf(config).some((gateway) => [found.ip, found.pin].includes(gateway.address));
 }
 
-/** Uses a found gateway as the first gateway (local API) with its IP address (recommended) or its PIN */
+const IPV4 = /^\d{1,3}(\.\d{1,3}){3}$/;
+const PIN = /^\d{4}-\d{4}-\d{4}$/;
+
+/**
+ * Uses a found gateway as the first gateway (local API) with its IP address (recommended) or its PIN.
+ * With the IP address its PIN is kept as gateway PIN, which binds the connection to this gateway.
+ */
 export function applyGateway(config, gateway, use = 'ip') {
     const result = { ...config, service: 'local', user: use === 'pin' ? gateway.pin : gateway.ip };
     delete result.gateway;
+    if (use === 'pin' || !gateway.pin) {
+        delete result.gatewayPin;
+    } else {
+        result.gatewayPin = gateway.pin;
+    }
     return result;
 }
 
@@ -57,7 +68,45 @@ export function addAdditionalGateway(config, gateway, use = 'ip') {
         return config;
     }
     const entries = Array.isArray(config?.additionalGateways) ? config.additionalGateways.filter((entry) => entry?.gateway || entry?.token) : [];
-    return { ...config, service: 'local', additionalGateways: [...entries, { gateway: use === 'pin' ? gateway.pin : gateway.ip, token: '' }] };
+    const entry = use === 'pin' || !gateway.pin ? { gateway: use === 'pin' ? gateway.pin : gateway.ip, token: '' }
+        : { gateway: gateway.ip, token: '', pin: gateway.pin };
+    return { ...config, service: 'local', additionalGateways: [...entries, entry] };
+}
+
+/**
+ * After a successful connection test: gateways given by their IP address without a gateway PIN get the PIN they
+ * reported, which binds the connection to exactly these gateways. Returns the configuration (unchanged if nothing to add)
+ * and the PINs added.
+ */
+export function withGatewayPins(config, check) {
+    if (serviceOf(config) !== 'local' || !Array.isArray(check?.gateways)) {
+        return { config, added: [] };
+    }
+    const pinFor = (address) => {
+        const result = check.gateways.find((gateway) => gateway?.label === 'Gateway ' + address);
+        return result?.ok && PIN.test(String(result.pin ?? '')) ? result.pin : undefined;
+    };
+    const added = [];
+    let result = config;
+    const first = String(config?.user ?? config?.gateway ?? '').trim();
+    if (IPV4.test(first) && !String(config.gatewayPin ?? '').trim() && pinFor(first)) {
+        result = { ...result, gatewayPin: pinFor(first) };
+        added.push(pinFor(first));
+    }
+    if (Array.isArray(config.additionalGateways)) {
+        const entries = config.additionalGateways.map((entry) => {
+            const address = String(entry?.gateway ?? '').trim();
+            if (IPV4.test(address) && !String(entry.pin ?? '').trim() && pinFor(address)) {
+                added.push(pinFor(address));
+                return { ...entry, pin: pinFor(address) };
+            }
+            return entry;
+        });
+        if (entries.some((entry, index) => entry !== config.additionalGateways[index])) {
+            result = { ...result, additionalGateways: entries };
+        }
+    }
+    return { config: result, added };
 }
 
 /** What is missing before a connection test makes sense, or undefined */

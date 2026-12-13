@@ -22,11 +22,11 @@ class UiServer extends HomebridgePluginUiServer {
         this.onRequest('/conceal', (configs) => {
             const list = Array.isArray(configs) ? configs : [];
             // the key file is created when the first password / token is saved
-            const key = loadKey(storage, list.some(hasPlainSecret));
+            const key = loadKey(storage, list.some(hasPlainSecret), console.warn);
             return key ? list.map((config) => concealConfig(config, key)) : list;
         });
         this.onRequest('/reveal', (configs) => {
-            const key = loadKey(storage);
+            const key = loadKey(storage, false, console.warn);
             return (Array.isArray(configs) ? configs : []).map((config) => revealConfig(config, key));
         });
         this.ready();
