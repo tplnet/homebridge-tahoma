@@ -55,6 +55,13 @@
         "type": "string",
         "description": "Local API: gateway PIN (XXXX-XXXX-XXXX) or IP address of the gateway. Cloud: e-mail address of your account."
       },
+      "gatewayPin": {
+        "title": "Gateway PIN (with an IP address)",
+        "type": "string",
+        "placeholder": "XXXX-XXXX-XXXX",
+        "pattern": "^\\s*([0-9]{4}-[0-9]{4}-[0-9]{4})?\\s*$",
+        "description": "Only with an IP address under User / gateway: the PIN of that gateway. The connection is then only accepted from this gateway (its certificate is checked against the PIN). Filled in by the search and the connection test in the Connection tab."
+      },
       "password": {
         "title": "Password / token",
         "type": "string",
@@ -76,6 +83,13 @@
               "title": "Token",
               "type": "string",
               "description": "Token generated for this gateway in the TaHoma app (Developer Mode)."
+            },
+            "pin": {
+              "title": "Gateway PIN (with an IP address)",
+              "type": "string",
+              "placeholder": "XXXX-XXXX-XXXX",
+              "pattern": "^\\s*([0-9]{4}-[0-9]{4}-[0-9]{4})?\\s*$",
+              "description": "Only with an IP address: the PIN of this gateway, binds the connection to it. Filled in by the Connection tab."
             }
           }
         }
@@ -224,6 +238,12 @@
     "name",
     "service",
     "user",
+    {
+      "key": "gatewayPin",
+      "condition": {
+        "functionBody": "return model.service === 'local' && /^\\s*\\d{1,3}(\\.\\d{1,3}){3}\\s*$/.test(model.user || '');"
+      }
+    },
     "password",
     {
       "key": "additionalGateways",
@@ -238,7 +258,8 @@
       "buttonText": "Add gateway",
       "items": [
         "additionalGateways[].gateway",
-        "additionalGateways[].token"
+        "additionalGateways[].token",
+        "additionalGateways[].pin"
       ]
     },
     {

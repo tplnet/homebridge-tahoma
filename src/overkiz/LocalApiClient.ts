@@ -37,8 +37,18 @@ export default class LocalApiClient extends EventEmitter {
     private outage = false;
     // True after the gateway rejected the token, to log it once instead of on every request
     private tokenRejected = false;
+    /** PIN the gateway reports (/setup/gateways), known after the first connection */
+    public reportedPin?: string;
+    /** PIN the connection is bound to: the configured PIN, or with an IP address the optional gateway PIN */
+    private readonly expectedPin?: string;
 
-    constructor(private readonly log: ApiLogger, private readonly gateway: string, token: string, insecureTls = false) {
+    /**
+     * @param options.pin With an IP address: PIN of the gateway. The connection is then only accepted from the gateway
+     *   whose certificate is issued for this PIN (without it, any gateway certificate of Overkiz is accepted).
+     * @param options.ca Root certificate instead of the Overkiz root CA (tests only)
+     */
+    constructor(private readonly log: ApiLogger, private readonly gateway: string, token: string, insecureTls = false,
+        options: { pin?: string; ca?: string } = {}) {
         super();
         if (!gateway || !token) {
             throw new Error('Missing gateway (PIN or IP) or token in configuration');
@@ -47,18 +57,24 @@ export default class LocalApiClient extends EventEmitter {
             throw new Error('Invalid gateway "' + gateway + '". Please provide the gateway PIN (XXXX-XXXX-XXXX) or its IPv4 address');
         }
         this.byPin = PIN_REGEXP.test(gateway);
+        const pin = typeof options.pin === 'string' ? options.pin.trim() : '';
+        if (pin !== '' && !PIN_REGEXP.test(pin)) {
+            throw new Error('Invalid gateway PIN "' + pin + '". Please provide it as XXXX-XXXX-XXXX');
+        }
+        this.expectedPin = this.byPin ? gateway : (pin || undefined);
         this.headers = { 'Authorization': 'Bearer ' + token };
 
         if (insecureTls) {
             this.log.warn('TLS certificate verification of the gateway is disabled (tlsInsecure).');
             this.agent = new https.Agent({ keepAlive: true, rejectUnauthorized: false });
         } else {
-            // Trust the Overkiz root CA as recommended by Somfy. The gateway certificate is issued
-            // for gateway-<pin>.local, so check the host name against that (we may connect by IP).
-            const expectedHost = this.byPin ? 'gateway-' + gateway + '.local' : undefined;
+            // Trust the Overkiz root CA as recommended by Somfy. The gateway certificate is issued for gateway-<pin>.local:
+            // with a known PIN (configured as gateway, or as gateway PIN next to an IP address) the certificate must be the
+            // one of exactly that gateway, so another device with a gateway certificate is not accepted.
+            const expectedHost = this.expectedPin ? 'gateway-' + this.expectedPin + '.local' : undefined;
             this.agent = new https.Agent({
                 keepAlive: true,
-                ca: OVERKIZ_ROOT_CA,
+                ca: options.ca ?? OVERKIZ_ROOT_CA,
                 servername: expectedHost,
                 checkServerIdentity: (_host, cert) => expectedHost ? tls.checkServerIdentity(expectedHost, cert) : undefined,
             });
@@ -105,11 +121,13 @@ export default class LocalApiClient extends EventEmitter {
         // Validate the connection and the token: the gateway answers /apiVersion without a valid token as well,
         // so check the token with a request that needs it before reporting the connection
         const version = await this.send('GET', '/apiVersion');
-        await this.send('GET', '/setup/gateways');
+        const gateways = await this.send('GET', '/setup/gateways');
+        this.reportedPin = Array.isArray(gateways) && typeof gateways[0]?.gatewayId === 'string' ? gateways[0].gatewayId : undefined;
         if (this.byPin && IPV4_REGEXP.test(host)) {
             this.lastKnownAddress = host;
         }
-        const where = this.byPin ? this.gateway + ' at ' + host : host;
+        const pinShown = this.expectedPin ?? this.reportedPin;
+        const where = pinShown && pinShown !== host ? pinShown + ' at ' + host : host;
         if (!this.isConnected) {
             this.log.info('Connected to gateway ' + where + ' (API version ' + (version?.protocolVersion ?? '?') + ')');
         } else {

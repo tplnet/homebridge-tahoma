@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeResult, describeInstallation,
-    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys } =
+    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys, withGatewayPins } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
 
 let failed = 0;
@@ -34,18 +34,38 @@ check('gateways of a configuration: first and additional ones (local), the accou
 });
 check('a found gateway is used as first gateway with its IP address or PIN, the alias is removed', () => {
     const config = { name: 'TaHoma', service: 'somfy_europe', gateway: 'old', password: 'token' };
-    assert.deepEqual(applyGateway(config, found), { name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 'token' });
-    assert.equal(applyGateway(config, found, 'pin').user, '1234-5678-9012');
+    assert.deepEqual(applyGateway(config, found),
+        { name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 'token', gatewayPin: '1234-5678-9012' }, 'IP address with its PIN');
+    const byPin = applyGateway({ ...config, gatewayPin: '9999-9999-9999' }, found, 'pin');
+    assert.equal(byPin.user, '1234-5678-9012');
+    assert.ok(!('gatewayPin' in byPin), 'no extra gateway PIN when the PIN is the gateway');
     assert.equal(config.gateway, 'old', 'the original config is not changed');
 });
 check('a found gateway is added as further gateway once, empty form entries are dropped', () => {
     const config = { service: 'local', user: '192.0.2.10', password: 't', additionalGateways: [{}] };
     const result = addAdditionalGateway(config, second);
-    assert.deepEqual(result.additionalGateways, [{ gateway: '192.0.2.11', token: '' }]);
+    assert.deepEqual(result.additionalGateways, [{ gateway: '192.0.2.11', token: '', pin: '2222-3333-4444' }]);
     assert.equal(addAdditionalGateway(result, second), result, 'not added twice');
     assert.equal(addAdditionalGateway(result, found), result, 'the first gateway is not added again');
     assert.equal(isUsed(result, { pin: '2222-3333-4444', ip: '192.0.2.99' }), false);
     assert.equal(isUsed({ service: 'local', user: '2222-3333-4444' }, second), true, 'matched by PIN');
+});
+check('after a connection test, gateways given by IP address get the PIN they reported (once, only on success)', () => {
+    const config = { service: 'local', user: '192.0.2.10', password: 't',
+        additionalGateways: [{ gateway: '192.0.2.11', token: 't2' }, { gateway: '2222-3333-4444', token: 't3' }] };
+    const check = { gateways: [
+        { label: 'Gateway 192.0.2.10', ok: true, pin: '1234-5678-9012' },
+        { label: 'Gateway 192.0.2.11', ok: true, pin: '5555-6666-7777' },
+        { label: 'Gateway 2222-3333-4444', ok: true, pin: '2222-3333-4444' }] };
+    const { config: pinned, added } = withGatewayPins(config, check);
+    assert.equal(pinned.gatewayPin, '1234-5678-9012');
+    assert.equal(pinned.additionalGateways[0].pin, '5555-6666-7777');
+    assert.ok(!('pin' in pinned.additionalGateways[1]), 'a gateway given by its PIN needs none');
+    assert.deepEqual(added, ['1234-5678-9012', '5555-6666-7777']);
+    assert.equal(withGatewayPins(pinned, check).added.length, 0, 'an existing PIN is kept');
+    const failed = { gateways: [{ label: 'Gateway 192.0.2.10', ok: false, pin: '1234-5678-9012' }] };
+    assert.equal(withGatewayPins({ service: 'local', user: '192.0.2.10' }, failed).added.length, 0, 'not after a failed test');
+    assert.equal(withGatewayPins({ service: 'somfy_europe', user: 'a@example.com' }, check).added.length, 0, 'not with the cloud');
 });
 check('missing settings are reported before a test', () => {
     assert.match(missingSettings({ service: 'local' }), /PIN or IP/);
