@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+const { conceal, loadKey } = await import(new URL('../dist/secret.js', import.meta.url).href);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'tahoma-multi-gateway-'));
@@ -50,13 +51,16 @@ children.push(gateway);
 const storage = path.join(tmp, 'storage');
 const plugins = path.join(tmp, 'plugins', '@tplnet');
 fs.mkdirSync(storage, { recursive: true });
+// key of this installation, as the plugin settings create it when a token is saved
+const key = loadKey(storage, true);
 fs.mkdirSync(plugins, { recursive: true });
 fs.symlinkSync(root, path.join(plugins, 'homebridge-tahoma'));
 fs.writeFileSync(path.join(storage, 'config.json'), JSON.stringify({
     bridge: { name: 'Multi Gateway Test', username: '0E:11:22:33:44:98', port: HAP_PORT, pin: PIN },
     platforms: [{
         platform: 'Tahoma', name: 'TaHoma', service: 'local', user: '127.0.0.1', password: 'testtoken', tlsInsecure: true, pollingPeriod: 1,
-        additionalGateways: [{ gateway: '127.0.0.2', token: 'testtoken' }, { gateway: '127.0.0.2', token: 'testtoken' }],
+        // the token of the additional gateway stored obfuscated, as the settings page saves it
+        additionalGateways: [{ gateway: '127.0.0.2', token: conceal('testtoken', key) }, { gateway: '127.0.0.2', token: 'testtoken' }],
     }],
 }));
 

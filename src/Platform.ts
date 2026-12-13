@@ -11,6 +11,7 @@ import SceneMapper from './SceneMapper.js';
 import { CustomCharacteristics } from './CustomCharacteristics.js';
 import { BLUE, GREY, RESET } from './colors.js';
 import { hapName, isDefaultLabel, isDefaultName } from './hapName.js';
+import { loadKey, reveal } from './secret.js';
 
 
 export let Services: typeof Service;
@@ -109,10 +110,18 @@ export class Platform implements DynamicPlatformPlugin {
             execPollingPeriod: config['execPollingPeriod'],
             refreshPeriod: config['refreshPeriod'],
         });
+        // password / tokens may be saved encrypted ("enc:v1:…") with the key of this installation, see secret.ts
+        let key: Buffer | undefined;
+        try {
+            key = loadKey(this.api.user.storagePath());
+        } catch (error: any) {
+            this.log.error(error?.message ?? String(error));
+        }
         try {
             // gateway / token (names of homebridge-tahoma-local) are accepted as aliases for the local API
             const user = config['user'] ?? config['gateway'];
-            (this as { client: Client }).client = new Client(logger, clientConfig(user, config['password'] ?? config['token']));
+            const password = reveal(config['password'] ?? config['token'], key);
+            (this as { client: Client }).client = new Client(logger, clientConfig(user, password));
             this.clients.push(this.client);
             this.gatewayLabels.push(service === 'local' ? 'Gateway ' + user : 'Somfy cloud');
         } catch (error: any) {
@@ -134,7 +143,7 @@ export class Platform implements DynamicPlatformPlugin {
                     continue;
                 }
                 try {
-                    this.clients.push(new Client(logger, clientConfig(gateway, String(entry.token ?? '').trim())));
+                    this.clients.push(new Client(logger, clientConfig(gateway, String(reveal(entry.token, key) ?? '').trim())));
                     this.gatewayLabels.push('Gateway ' + gateway);
                 } catch (error: any) {
                     this.log.error('Additional gateway ' + gateway + ': ' + (error?.message ?? String(error))

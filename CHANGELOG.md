@@ -1,3 +1,9 @@
+## 3.2.0-beta.1 (2026-12-13)
+
+### Changed
+
+- **Token and password no longer in plain text in `config.json`.** The plugin settings now save the password (Somfy cloud) and the tokens (local API, also of *Additional gateways*) encrypted as `"enc:v1:…"`, with a random key of your installation in the file `tahoma-secret.key` in the Homebridge storage directory (created on the first save). In the settings form you enter them as before, the eye symbol still shows them in plain text. Plain values entered in the JSON config keep working and are encrypted the next time you save in the plugin settings. A copy or screenshot of `config.json` no longer reveals them; a Homebridge backup contains the key file, so a restored backup keeps working. Without the key file (e.g. a new installation with only `config.json`) the log says so and the password / token has to be entered again. **Going back to a version before 3.2:** enter the token or password again in the plugin settings afterwards. Technical: AES-256-GCM, IV derived from the value (the same value always gives the same text); `src/secret.ts`, settings page via `/conceal` and `/reveal` of its server part
+
 ## 3.1.1 (2026-12-08)
 
 Fixes for the settings page of version 3.1. Tested as 3.1.1-beta.1 and beta.2 in a separate test Homebridge.

@@ -8,6 +8,7 @@ The plugin settings have two tabs: **Settings** (the form) and **Connection**. *
 
 - [All options](#all-options)
 - [Several gateways or accounts](#several-gateways-or-accounts)
+- [Password and token in config.json](#password-and-token-in-configjson)
 - [Device specific configuration](#device-specific-configuration)
 - [Beta versions](#beta-versions)
 
@@ -17,7 +18,7 @@ The plugin settings have two tabs: **Settings** (the form) and **Connection**. *
 |---|---|---|---|
 | `service` | string | `somfy_europe` | `local` or the Somfy cloud of your region: `somfy_europe`, `somfy_australia`, `somfy_north_america` – see [Requirements](../README.md#requirements) |
 | `user` | string | – | **Required.** Local: gateway PIN or IPv4 address. Cloud: account e-mail |
-| `password` | string | – | **Required.** Local: API token. Cloud: account password |
+| `password` | string | – | **Required.** Local: API token. Cloud: account password. Saved by the plugin settings as `"enc:v1:…"`, see [below](#password-and-token-in-configjson) |
 | `gateway` / `token` | string | – | Aliases for `user` / `password` with the local API (names used by the former `homebridge-tahoma-local`) |
 | `additionalGateways` | object[] | `[]` | Local API only: further gateways of the same installation, each with `gateway` (PIN or IPv4 address) and `token` – see [below](#several-gateways-or-accounts) |
 | `pollingPeriod` | number (s) | `5` local / `60` cloud | Update interval: how often the plugin asks the gateway for changes made elsewhere (TaHoma app, remote, other systems). Cloud: at least 10, at most 60 |
@@ -57,6 +58,17 @@ The plugin settings have two tabs: **Settings** (the form) and **Connection**. *
 - If both homes are in the **same Somfy account** (several installations), check after the first start that the cloud configuration shows only the devices of the holiday home – otherwise the devices of your home appear twice in Apple Home. Hide them there with *Hidden devices and scenarios*.
 - Run each configuration as a separate **child bridge** (Homebridge settings → *Bridges*). Homebridge does not load the same platform twice in one bridge – it reports that the platform "is configured multiple times".
 - After deleting a configuration (or its child bridge), remove its devices with Homebridge settings → *Remove Bridge Accessories* (choose that bridge only). Otherwise they stay in Homebridge's accessory cache and are still listed.
+
+## Password and token in config.json
+
+Since version 3.2 the plugin settings save the password (Somfy cloud) and the tokens (local API, also those of *Additional gateways*) encrypted as `"enc:v1:…"` instead of plain text. In the settings form you still enter them as usual; the eye symbol in the field shows them in plain text. The plugin and the connection test read both forms.
+
+- **The key** is random and belongs to your installation: the file `tahoma-secret.key` in the Homebridge storage directory (next to `config.json`, readable only by the Homebridge user). The plugin settings create it when a password or token is saved for the first time. It is not part of `config.json`, so a copy or a screenshot of `config.json` does not reveal the password or token.
+- **Backups:** a Homebridge backup contains `config.json` and the key file, so a restored backup keeps working – and a backup should still be kept private.
+- **New installation without the key file** (e.g. only `config.json` copied over), or a damaged key file: the plugin cannot read the password / token and says so in the log; the settings form shows the field empty. Enter the password / token again and save – a new key is created if needed.
+- Values entered as plain text in the JSON config keep working. They are encrypted the next time you save in the plugin settings.
+- The same value always gives the same text, so saving again without changes does not change `config.json`.
+- **Going back to a version before 3.2:** older versions cannot read `"enc:v1:…"` (the gateway rejects the token, the Somfy login fails). After the downgrade, enter the token or password again in the plugin settings.
 
 ## Device specific configuration
 
