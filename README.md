@@ -25,7 +25,9 @@ For **Somfy TaHoma** / TaHoma Switch / Connexoon – via the **local API** of yo
 > It is a **drop-in replacement**: the platform name stays `Tahoma`, so your configuration and your accessories in Apple Home are kept – see [Migrating](#migrating-from-homebridge-tahoma).
 > Changes compared to the original: [CHANGELOG.md](CHANGELOG.md).
 
-> **New in version 3.1:** support for the **TaHoma 2.8 update with up to three gateways** in one installation – all devices in one configuration and one bridge – and for a **second home**, e.g. a holiday home with its own Somfy account, managed in the same plugin settings. See [Several gateways and homes](#several-gateways-and-homes).
+> **New in version 3.2:** the **token and password are stored encrypted** in `config.json`, and the **connection is bound to your gateway** also when it is given by its IP address – see [Compatibility and security](#compatibility-and-security).
+>
+> **Version 3.1:** support for the **TaHoma 2.8 update with up to three gateways** in one installation – all devices in one configuration and one bridge – and for a **second home**, e.g. a holiday home with its own Somfy account, managed in the same plugin settings. See [Several gateways and homes](#several-gateways-and-homes).
 
 > **Note:** Private hobby project, developed in spare time with the help of AI tools. Use at your own risk; support is best effort. See the [disclaimer](#disclaimer).
 
