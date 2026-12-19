@@ -1,3 +1,13 @@
+## 3.2.1 (2026-12-19)
+
+Fixes from the Homebridge verification review: more robust start-up and status updates. Nothing changes in your configuration. Tested as 3.2.1-beta.1 in the maintainer's system (start-up, roller shutters, garage door, lights).
+
+### Fixed
+
+- **A device type without its own mapper no longer stops the devices after it from being set up.** Such a device (e.g. a type that is new to the plugin) now gets the generic mapper as intended; before, setting it up failed ("mapper is not a constructor") and all devices after it were missing in Apple Home. If setting up a single device fails for another reason, the log names it and the other devices are still set up
+- **Device states no longer stop updating after a rejected session.** When the gateway or the Somfy cloud rejected the session and the first new attempt failed as well, the plugin stopped asking for events, so Apple Home showed old states until the next command or restart. It now keeps trying (with increasing pauses) until it is connected again
+- **Errors of this plugin stay with this plugin.** The plugin no longer installs process-wide handlers for unhandled errors, which also caught errors of other plugins in the same Homebridge process. Commands sent in the background (stop after a movement time, follow-up commands of blinds on roller shutters and of heating systems) now handle their own errors, which are logged as before. Technical: lint rule `@typescript-eslint/no-floating-promises`, new test `test/reconnect.mjs`, a device type without a mapper in the simulated gateway
+
 ## 3.2.1-beta.1 (2026-12-19)
 
 Fixes from the Homebridge verification review.
