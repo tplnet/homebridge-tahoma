@@ -14,6 +14,11 @@ export default [
             parser: tsParser,
             ecmaVersion: 2018,
             sourceType: 'module',
+            // Type information for no-floating-promises
+            parserOptions: {
+                project: './tsconfig.json',
+                tsconfigRootDir: import.meta.dirname,
+            },
         },
 
         rules: {
@@ -47,6 +52,8 @@ export default [
             '@typescript-eslint/no-non-null-assertion': 'off',
             '@typescript-eslint/explicit-module-boundary-types': 'off',
             '@typescript-eslint/no-explicit-any': 'off',
+            // A promise nobody waits for must handle its own errors (no process-wide handlers)
+            '@typescript-eslint/no-floating-promises': 'error',
         },
     },
 ];

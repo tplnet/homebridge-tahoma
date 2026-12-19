@@ -73,7 +73,7 @@ export default class Gate extends GarageDoor {
                         this.cancelTimeout = setTimeout(() => {
                             this.cancelTimeout = null;
                             if (this.isIdle) {
-                                this.executeCommands(new Command('stop'), true);
+                                this.executeCommands(new Command('stop'), true).catch(() => undefined); // failure already logged by executeCommands
                             } else {
                                 this.cancelExecution().catch(this.error.bind(this));
                             }

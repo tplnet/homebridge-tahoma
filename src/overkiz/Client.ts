@@ -114,7 +114,10 @@ export default class Client extends EventEmitter {
         this.api.on('disconnect', () => {
             this.emit('disconnect');
             this.setRefreshTaskPeriod(0);
-            this.setPollingTaskPeriod(0);
+            // Keep polling: the next poll registers a new event listener, which logs in / connects again
+            // (with back-off) until it works. Stopping here would leave the states frozen until the next command.
+            this.listenerId = null;
+            this.setPollingTaskPeriod(this.pollingPeriod);
         });
     }
 
@@ -195,11 +198,11 @@ export default class Client extends EventEmitter {
             this.pollingTaskId = null;
         }
         if (period > 0) {
-            this.pollingTaskId = setInterval(this.pollingTask.bind(this), period * 1000);
+            this.pollingTaskId = setInterval(() => this.runPollingTask(), period * 1000);
             if (this.listenerId === null) {
                 this.log.debug('Enable event polling every ' + period + ' sec');
                 // Run immediately to register the listener
-                this.pollingTask();
+                this.runPollingTask();
             } else {
                 this.log.debug('Change event polling period to ' + period + ' sec');
             }
@@ -207,6 +210,10 @@ export default class Client extends EventEmitter {
             this.log.debug('Disable event polling');
             this.listenerId = null;
         }
+    }
+
+    private runPollingTask() {
+        this.pollingTask().catch((error) => this.logError('Polling error -', error));
     }
 
     private async pollingTask() {

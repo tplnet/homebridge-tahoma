@@ -156,7 +156,7 @@ export default class HeatingSystem extends Mapper {
 
     protected sendProgCommands() {
         if (this.targetState?.value !== Characteristics.TargetHeatingCoolingState.OFF) {
-            this.executeCommands(this.getProgCommands());
+            this.executeCommands(this.getProgCommands()).catch(() => undefined); // failure already logged by executeCommands
         }
     }
 

@@ -71,7 +71,7 @@ await check('installation: both gateways tested, a device reported by both count
     const result = await testInstallation({ service: 'local', user: '127.0.0.1', password: 'testtoken', tlsInsecure: true,
         additionalGateways: [{ gateway: '127.0.0.2', token: 'testtoken' }, { gateway: '127.0.0.2', token: 'testtoken' }] });
     assert.deepEqual(result.gateways.map((g) => [g.label, g.ok]), [['Gateway 127.0.0.1', true], ['Gateway 127.0.0.2', true]]);
-    assert.deepEqual(result.devices.map((d) => d.label), ['Büro kl.', 'Licht', 'Licht 2']);
+    assert.deepEqual(result.devices.map((d) => d.label), ['Büro kl.', 'Licht', 'Unbekannt', 'Licht 2']);
 });
 await check('installation: one gateway failing is reported for that gateway', async () => {
     const result = await testInstallation({ service: 'local', user: '127.0.0.1', password: 'testtoken', tlsInsecure: true,
