@@ -20,9 +20,6 @@ export let Characteristics: typeof Characteristic;
 const DEFAULT_RETRY_DELAY = 60;
 const MAX_RETRY_DELAY = 300;
 
-// Process-wide handlers must be installed once, even with several Tahoma platforms configured.
-let processHandlersInstalled = false;
-
 /**
  * HomebridgePlatform
  * This class is the main constructor for your plugin, this is where you should
@@ -59,12 +56,6 @@ export class Platform implements DynamicPlatformPlugin {
         Characteristics = this.api.hap.Characteristic;
         new CustomCharacteristics(this.api.hap);
         this.log.debug('Finished initializing platform:', this.config.name);
-
-        if (!processHandlersInstalled) {
-            processHandlersInstalled = true;
-            process.on('unhandledRejection', (error: any) => this.log.error('Unhandled rejection:', error));
-            process.on('uncaughtException', (error: any) => this.log.error('Uncaught exception:', error));
-        }
 
         // Entries may contain the name from the TaHoma app or the name shown in Apple Home / the log
         // One name per entry; "a, b" and quotes are accepted as well (see configList.ts)
@@ -160,7 +151,7 @@ export class Platform implements DynamicPlatformPlugin {
         this.api.on('didFinishLaunching', () => {
             log.debug('Executed didFinishLaunching callback');
             // run the method to discover / register your devices as accessories
-            this.discoverDevices();
+            this.discoverDevices().catch((error) => this.log.error('Device discovery failed:', error));
         });
     }
 
@@ -271,15 +262,21 @@ export class Platform implements DynamicPlatformPlugin {
                 this.log.info(`Configure device ${BLUE}${accessory.displayName}${RESET}`);
                 this.log.info(`${GREY}  ${device.definition.uiClass} > ${device.definition.widgetName}`);
 
-                // eslint-disable-next-line max-len
-                const mapper = await import(`./mappers/${device.definition.uiClass}/${device.definition.widgetName}/${device.uniqueName}.js`)
-                    .catch(() => import(`./mappers/${device.definition.uiClass}/${device.definition.widgetName}.js`))
-                    .catch(() => import(`./mappers/${device.definition.uiClass}.js`))
+                // Most specific mapper first; a device type without its own mapper gets the generic one
+                const { uiClass, widgetName } = device.definition;
+                const mapper = await import(`./mappers/${uiClass}/${widgetName}/${device.uniqueName}.js`)
+                    .catch(() => import(`./mappers/${uiClass}/${widgetName}.js`))
+                    .catch(() => import(`./mappers/${uiClass}.js`))
                     .then((c) => c.default)
-                    .catch(() => ({ default: Mapper }));
+                    .catch(() => Mapper);
                 if (!this.mapped.has(device.uuid)) {
-                    new mapper(this, accessory, device).build();
-                    this.mapped.add(device.uuid);
+                    try {
+                        new mapper(this, accessory, device).build();
+                        this.mapped.add(device.uuid);
+                    } catch (error: any) {
+                        // One device must not stop the others from being set up
+                        this.log.error(`Unable to set up ${device.label} (${uiClass} > ${widgetName}):`, error?.message ?? error);
+                    }
                 }
 
                 uuids.push(device.uuid);

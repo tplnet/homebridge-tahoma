@@ -156,14 +156,14 @@ export default class AtlanticPassAPCHeatingAndCoolingZone extends HeatingSystem 
                 new Command('refreshTargetTemperature'),
                 new Command('refreshPassAPCHeatingProfile'),
             ];
-            this.executeCommands(commands);
+            this.executeCommands(commands).catch(() => undefined); // failure already logged by executeCommands
         }, 30 * 1000);
     }
 
     private launchRefreshTemperature() {
         clearTimeout(this.refreshStatesTimeout);
         this.refreshStatesTimeout = setTimeout(() => {
-            this.executeCommands(new Command('refreshTargetTemperature'));
+            this.executeCommands(new Command('refreshTargetTemperature')).catch(() => undefined); // failure already logged by executeCommands
         }, 30 * 1000);
     }
 }

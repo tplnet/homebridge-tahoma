@@ -94,6 +94,8 @@ try {
     check(/Gateway 127\.0\.0\.2 is configured twice/.test(hbLog), 'the same gateway twice: second entry ignored');
     check((hbLog.match(/Configure device Licht\n/g) ?? []).length === 1, 'device reported by both gateways is created once');
     check(/Device Licht is reported by several gateways/.test(hbLog), 'duplicate is logged (debug)');
+    check(/Configure device Unbekannt\n/.test(hbLog) && /Configure device Licht 2\n/.test(hbLog),
+        'device type without own mapper: generic mapper, the devices after it are set up');
 
     const headers = { 'Authorization': PIN, 'Content-Type': 'application/json' };
     const base = 'http://127.0.0.1:' + HAP_PORT;

@@ -141,7 +141,7 @@ export default class RollerShutter extends Mapper {
                         this.cancelTimeout = setTimeout(() => {
                             this.cancelTimeout = null;
                             if (this.isIdle) {
-                                this.executeCommands(new Command('stop'), true);
+                                this.executeCommands(new Command('stop'), true).catch(() => undefined); // failure already logged by executeCommands
                             } else {
                                 this.cancelExecution().catch(this.error.bind(this));
                             }
@@ -162,7 +162,7 @@ export default class RollerShutter extends Mapper {
                         this.obstructionDetected?.updateValue(false);
                     }
                     if (this.blindsOnRollerShutter && value < 98) {
-                        this.executeCommands(new Command('setClosure', value + 2));
+                        this.executeCommands(new Command('setClosure', value + 2)).catch(() => undefined); // failure already logged by executeCommands
                     }
                     break;
                 case ExecutionState.FAILED:

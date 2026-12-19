@@ -17,6 +17,9 @@ const devices = [
 // and one device of the first box again (as a gateway that shows the whole installation might do)
 const devices2 = [
   devices[1],
+  // A device type without its own mapper (generic mapper): must not stop the devices after it from being set up
+  { deviceURL: 'io://2222-3333-4444/444', label: 'Unbekannt', controllableName: 'io:SomeFutureIOComponent',
+    definition: { type: 'ACTUATOR', uiClass: 'SomeFutureClass', widgetName: 'SomeFutureWidget', commands: [] }, states: [] },
   { deviceURL: 'io://2222-3333-4444/333', label: 'Licht 2', controllableName: 'io:OnOffIOComponent',
     definition: { type: 'ACTUATOR', uiClass: 'OnOff', widgetName: 'StatefulOnOff', commands: [{commandName:'on',nparams:0},{commandName:'off',nparams:0}] },
     states: [{ name: 'core:OnOffState', type: 3, value: 'off' }] },
