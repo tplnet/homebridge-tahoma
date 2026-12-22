@@ -300,7 +300,7 @@ export default class Client extends EventEmitter {
     /**
      * Group sub-devices (deviceURL#2, #3...) and sensors with their main device.
      */
-    private attachDevices(data): Array<Device> {
+    private attachDevices(data: Array<Partial<Device>>): Array<Device> {
         const devices: Array<Device> = data.map((device) => Object.assign(new Device(), device));
         let lastMainDevice: Device | null = null;
         let lastDevice: Device | null = null;

@@ -6,10 +6,10 @@ import { HttpError, NETWORK_ERRORS, describeError, request } from './Http.js';
 import { findGateway } from './Mdns.js';
 
 export interface ApiLogger {
-    debug(...args): void;
-    info(...args): void;
-    warn(...args): void;
-    error(...args): void;
+    debug(...args: unknown[]): void;
+    info(...args: unknown[]): void;
+    warn(...args: unknown[]): void;
+    error(...args: unknown[]): void;
 }
 
 const IPV4_REGEXP = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]\d|\d)){3}$/;

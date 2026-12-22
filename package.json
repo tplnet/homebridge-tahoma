@@ -19,13 +19,13 @@
   },
   "main": "dist/index.js",
   "scripts": {
-    "lint": "eslint src",
+    "lint": "eslint src && tsc -p tsconfig.strict.json",
     "watch": "npm run build && npm link && nodemon",
     "clean": "rimraf ./dist",
     "build": "rimraf ./dist && tsc",
     "prepublishOnly": "npm run lint && npm run build",
     "smoke": "node scripts/homebridge-smoke.mjs",
-    "test": "node test/device-uuid.mjs && node test/config-list.mjs && node test/removal-plan.mjs && node test/low-speed.mjs && node test/secret.mjs && node test/gateway-pin.mjs && node test/settings-page.mjs && node test/setup-check.mjs && node test/smoke.mjs && node test/multi-gateway.mjs && node test/outage.mjs && node test/reconnect.mjs && node test/cloud-client.mjs",
+    "test": "node test/device-uuid.mjs && node test/config-list.mjs && node test/removal-plan.mjs && node test/low-speed.mjs && node test/mappers.mjs && node test/secret.mjs && node test/gateway-pin.mjs && node test/settings-page.mjs && node test/setup-check.mjs && node test/smoke.mjs && node test/multi-gateway.mjs && node test/outage.mjs && node test/reconnect.mjs && node test/cloud-client.mjs",
     "version": "node scripts/release-notes.mjs > /dev/null",
     "malware": "node scripts/malware-scan.mjs"
   },

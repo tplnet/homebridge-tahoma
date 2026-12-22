@@ -1,5 +1,5 @@
 import { Characteristics, Services } from './Platform.js';
-import { Characteristic, Logger, PlatformAccessory, Service } from 'homebridge';
+import type { Characteristic, CharacteristicValue, Logger, PlatformAccessory, Service } from 'homebridge';
 import { ExecutionState, ActionGroup, Execution } from './overkiz/index.js';
 import { Platform } from './Platform.js';
 
@@ -7,7 +7,7 @@ export default class Mapper {
     protected log: Logger;
     protected services: Array<Service> = [];
     protected on: Characteristic | undefined;
-    private lastExecId;
+    private lastExecId: string | undefined;
 
     constructor(
         protected readonly platform: Platform,
@@ -27,7 +27,7 @@ export default class Mapper {
         return this.platform.client.hasExecution(this.lastExecId);
     }
 
-    protected async setOn(value) {
+    protected async setOn(value: CharacteristicValue) {
         if (value) {
             const execution = new Execution('');
             this.lastExecId = await this.platform.client.execute(this.action.oid, execution);
@@ -40,7 +40,7 @@ export default class Mapper {
                         break;
                 }
             });
-        } else if (this.isInProgress) {
+        } else if (this.isInProgress && this.lastExecId !== undefined) {
             await this.platform.client.cancelExecution(this.lastExecId);
         }
     }

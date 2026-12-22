@@ -12,8 +12,8 @@ export enum ExecutionState {
 }
 
 export class ExecutionError extends Error {
-    public readonly state;
-    constructor(state, error) {
+    public readonly state: ExecutionState;
+    constructor(state: ExecutionState, error: any) {
         super(error);
         this.state = state;
     }
@@ -21,15 +21,15 @@ export class ExecutionError extends Error {
 
 export interface ExecutionStateEvent {
     readonly timestamp: number;
-    readonly setupOID;
-    readonly execId;
+    readonly setupOID: string;
+    readonly execId: string;
     readonly newState: ExecutionState;
-    readonly ownerKey;
+    readonly ownerKey: string;
     readonly type: number;
     readonly subType: number;
     readonly oldState: ExecutionState;
     readonly timeToNextState: number;
-    readonly name;
+    readonly name: string;
     readonly failureType?: string;
     readonly failureTypeCode?: number;
     readonly failedCommands?: Array<{ deviceURL: string; rank?: number; failureType?: string; failureTypeCode?: number }>;
@@ -57,7 +57,7 @@ export default class Execution extends EventEmitter {
         this.actions.push(action);
     }
 
-    onStateUpdate(state, event) {
+    onStateUpdate(state: ExecutionState, event: ExecutionStateEvent | null) {
         this.emit('update', state, event);
         const failedCommands = Array.isArray(event?.failedCommands) ? event.failedCommands : [];
         if (state === ExecutionState.FAILED && failedCommands.length > 0) {
@@ -65,12 +65,12 @@ export default class Execution extends EventEmitter {
             // failedCommands failed, the others completed. The failure reason may be sent per command
             // or only for the whole execution (failureType / failureTypeCode).
             this.actions.forEach((action) => {
-                const failure = failedCommands.find((c) => c.deviceURL === action.deviceURL);
+                const failure = failedCommands.find((c: { deviceURL: string }) => c.deviceURL === action.deviceURL);
                 if (failure) {
                     action.emit('update', ExecutionState.FAILED, {
                         ...event,
                         ...failure,
-                        failureType: failure.failureType ?? event.failureType ?? failure.failureTypeCode ?? event.failureTypeCode,
+                        failureType: failure.failureType ?? event!.failureType ?? failure.failureTypeCode ?? event!.failureTypeCode,
                     });
                 } else {
                     action.emit('update', ExecutionState.COMPLETED, event);

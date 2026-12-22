@@ -8,7 +8,7 @@ const IPV4_REGEXP = /^\d{1,3}(\.\d{1,3}){3}$/;
  * The gateway announces the service _kizboxdev._tcp with the TXT record gateway_pin
  * (Somfy: host and service names are not reliable, the TXT record has to match).
  */
-export function findGateway(pin: string, timeout: number, debug: (...args) => void): Promise<string> {
+export function findGateway(pin: string, timeout: number, debug: (...args: unknown[]) => void): Promise<string> {
     const mdns = multicastDns();
     const pins = new Map<string, string>();     // service instance -> gateway_pin
     const targets = new Map<string, string>();  // service instance -> host name

@@ -1,3 +1,14 @@
+## 3.2.2-beta.2 (2026-12-22)
+
+### Fixed
+
+- **Position shown in Apple Home while another device moves.** A device that had not received a command from Apple Home since the start counted as busy whenever any other device of the gateway was moving. Changes made with a remote control or the TaHoma app were then not shown as the new target position in Apple Home. Technical: `isIdle` asked the client for *any* execution when the device had no execution ID yet
+- Stopping a scenario or a movement no longer sends a cancel request without an execution ID (`DELETE /exec/current/setup/undefined`) when nothing was started
+
+### Changed
+
+- Nothing else changes in Apple Home, the settings or the log. Technical: new test `test/mappers.mjs` – runs the mappers of the common device types (roller shutter, awning, garage door, gate with pedestrian position, light, dimmer, switch, venetian blind) with the real HAP library and checks the service shown in Apple Home and the commands sent; mapper selection moved to `src/mapperLoader.ts`; the core files (`src/*.ts`, `src/overkiz/`) are type-checked without implicit `any` (`tsconfig.strict.json`, part of `npm run lint`); `configureAccessory` no longer `async`
+
 ## 3.2.2-beta.1 (2026-12-22)
 
 ### Changed

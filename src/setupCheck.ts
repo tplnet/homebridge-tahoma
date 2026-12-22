@@ -46,7 +46,7 @@ let cloudPausedUntil = 0;
 
 /** Collects the log lines of the clients instead of writing them to the Homebridge log */
 function collector(lines: string[]): ApiLogger {
-    const add = (...args) => lines.push(args.map(String).join(' '));
+    const add = (...args: unknown[]) => lines.push(args.map(String).join(' '));
     return { debug: () => undefined, info: add, warn: add, error: add };
 }
 

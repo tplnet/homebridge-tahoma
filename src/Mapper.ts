@@ -1,7 +1,7 @@
 import { Characteristics, Services } from './Platform.js';
 import type { CharacteristicValue, Logger, PlatformAccessory, Service } from 'homebridge';
 import { Device, State, Command, Action, ExecutionState } from './overkiz/index.js';
-import { Platform } from './Platform.js';
+import { Platform, DeviceConfig } from './Platform.js';
 import { GREY } from './colors.js';
 import { hapName } from './hapName.js';
 
@@ -11,13 +11,14 @@ export default abstract class Mapper {
     ];
 
     protected log: Logger;
-    private postponeTimer;
-    private debounceTimer;
+    private postponeTimer: NodeJS.Timeout | null = null;
+    private debounceTimer: NodeJS.Timeout | null = null;
     protected stateless = false;
     protected deviceDebug = false;
     //protected config: Record<string, string | boolean | number> = {};
-    private executionId;
-    private actionPromise;
+    private executionId: string | undefined;
+    // Commands of setters called within 100 ms are sent as one action
+    private actionPromise: (Promise<Action> & { action: Action }) | null = null;
     // Commands started by this mapper that have not reached a terminal state yet.
     // Tracked synchronously so isIdle is reliable during the batch window, before
     // the execId is known (prevents a stale server echo overwriting a new value).
@@ -33,7 +34,7 @@ export default abstract class Mapper {
     }
 
     public build() {
-        const config = Object.assign({},
+        const config: DeviceConfig = Object.assign({},
             this.platform.devicesConfig[this.device.definition.uiClass],
             this.platform.devicesConfig[this.device.definition.widgetName],
             this.platform.devicesConfig[this.device.label],
@@ -96,7 +97,7 @@ export default abstract class Mapper {
      */
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    protected applyConfig(config) {
+    protected applyConfig(config: DeviceConfig) {
         //
     }
 
@@ -120,7 +121,7 @@ export default abstract class Mapper {
         }
     }
 
-    protected debounce(task, immediate: Array<CharacteristicValue> = []) {
+    protected debounce(task: (value: CharacteristicValue) => Promise<unknown>, immediate: Array<CharacteristicValue> = []) {
         return async (value: CharacteristicValue) => {
             if (this.debounceTimer !== null) {
                 clearTimeout(this.debounceTimer);
@@ -136,7 +137,7 @@ export default abstract class Mapper {
         };
     }
 
-    protected postpone(task, ...args) {
+    protected postpone(task: (...args: any[]) => unknown, ...args: unknown[]) {
         if (this.postponeTimer !== null) {
             clearTimeout(this.postponeTimer);
         }
@@ -176,11 +177,11 @@ export default abstract class Mapper {
             this.actionPromise.action.addCommands(commands);
         } else {
             this.inFlight++;
-            this.actionPromise = new Promise((resolve, reject) => {
+            const promise = new Promise<Action>((resolve, reject) => {
                 setTimeout(async () => {
                     try {
-                        this.executionId = await this.platform.executeAction(label, this.actionPromise.action, highPriority, standalone);
-                        resolve(this.actionPromise.action);
+                        this.executionId = await this.platform.executeAction(label, promise.action, highPriority, standalone);
+                        resolve(promise.action);
                     } catch (error: any) {
                         // Execution never started: no terminal event will release the slot.
                         release();
@@ -190,7 +191,8 @@ export default abstract class Mapper {
                     this.actionPromise = null;
                 }, 100);
 
-            });
+            }) as Promise<Action> & { action: Action };
+            this.actionPromise = promise;
             let settled = false;
             const release = () => {
                 if (!settled) {
@@ -201,7 +203,7 @@ export default abstract class Mapper {
             const action = new Action(this.device.deviceURL, commands);
             // Every setter of a batch may attach its own 'update' listener to the shared action.
             action.setMaxListeners(0);
-            this.actionPromise.action = action;
+            promise.action = action;
             action.on('update', (state, event) => {
                 if (state === ExecutionState.FAILED) {
                     // Reason sent by the gateway; without one, log the raw event to make the cause visible
@@ -222,10 +224,10 @@ export default abstract class Mapper {
                 }
             });
         }
-        return this.actionPromise;
+        return this.actionPromise!;
     }
 
-    private async delay(duration) {
+    private async delay(duration: number) {
         return new Promise(resolve => setTimeout(resolve, duration));
     }
 
@@ -261,7 +263,7 @@ export default abstract class Mapper {
         }
     }
 
-    protected debug(...args) {
+    protected debug(...args: unknown[]) {
         if (this.platform.config.debug || this.deviceDebug) {
             this.platform.log.info(`${GREY}[${this.device.label}]`, ...args);
         } else {
@@ -269,15 +271,15 @@ export default abstract class Mapper {
         }
     }
 
-    protected info(...args) {
+    protected info(...args: unknown[]) {
         this.platform.log.info(`[${this.device.label}]`, ...args);
     }
 
-    protected warn(...args) {
+    protected warn(...args: unknown[]) {
         this.platform.log.warn(`[${this.device.label}]`, ...args);
     }
 
-    protected error(...args) {
+    protected error(...args: unknown[]) {
         this.platform.log.error(`[${this.device.label}]`, ...args);
     }
 
@@ -306,10 +308,16 @@ export default abstract class Mapper {
     }
 
     get isIdle() {
-        return this.inFlight === 0 && !this.platform.clientFor(this.device.deviceURL).hasExecution(this.executionId);
+        // hasExecution() without an ID asks for any execution: a device that has not sent a command yet is idle
+        return this.inFlight === 0 && (this.executionId === undefined
+            || !this.platform.clientFor(this.device.deviceURL).hasExecution(this.executionId));
     }
 
     async cancelExecution() {
+        if (this.executionId === undefined) {
+            // No execution started by this device yet: nothing to cancel
+            return;
+        }
         await this.platform.clientFor(this.device.deviceURL).cancelExecution(this.executionId);
     }
 
@@ -328,5 +336,5 @@ export default abstract class Mapper {
      * @param name State name
      * @param value State value
      */
-    protected abstract onStateChanged(name: string, value);
+    protected abstract onStateChanged(name: string, value: any): void;
 }

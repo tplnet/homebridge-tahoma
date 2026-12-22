@@ -3,10 +3,10 @@ import { API, Characteristic, DynamicPlatformPlugin, Logger, PlatformAccessory, 
 import { PLATFORM_NAME, PLUGIN_NAME } from './settings.js';
 import { parseNameList } from './configList.js';
 import { planRemoval } from './removalPlan.js';
+import { loadMapper } from './mapperLoader.js';
 import { DEFAULT_EXCLUDE } from './defaultExclude.js';
 import { Client, Device, Execution, Action } from './overkiz/index.js';
 import defaultTranslations from './lang/en.json' with { type: 'json' };
-import Mapper from './Mapper.js';
 import SceneMapper from './SceneMapper.js';
 import { CustomCharacteristics } from './CustomCharacteristics.js';
 import { BLUE, GREY, RESET } from './colors.js';
@@ -16,6 +16,9 @@ import { loadKey, reveal } from './secret.js';
 
 export let Services: typeof Service;
 export let Characteristics: typeof Characteristic;
+
+/** One entry of Device specific config (`devicesConfig`): `key` names the device, the rest are its settings */
+export type DeviceConfig = { key?: string } & Record<string, any>;
 
 const DEFAULT_RETRY_DELAY = 60;
 const MAX_RETRY_DELAY = 300;
@@ -42,7 +45,8 @@ export class Platform implements DynamicPlatformPlugin {
 
     private readonly exclude: Array<string>;
     private readonly exposeScenarios: boolean | Array<string>;
-    public readonly devicesConfig: Array<unknown> = [];
+    /** Settings for single devices (Device specific config), by name, widget, class or ID */
+    public readonly devicesConfig: Record<string, DeviceConfig> = {};
 
     /** Commands collected within 100 ms, one execution per gateway */
     private readonly executionPromises = new Map<Client, any>();
@@ -64,8 +68,8 @@ export class Platform implements DynamicPlatformPlugin {
         this.exposeScenarios = Array.isArray(config.exposeScenarios) ? parseNameList(config.exposeScenarios) : config.exposeScenarios;
         // Entries without a device name (e.g. an empty entry added by the settings form) apply to nothing: skip them
         // A name or type given twice: only the last entry applies
-        config.devicesConfig?.filter((x) => typeof x?.key === 'string' && x.key.trim() !== '')
-            .forEach((x) => {
+        config.devicesConfig?.filter((x: DeviceConfig) => typeof x?.key === 'string' && x.key.trim() !== '')
+            .forEach((x: DeviceConfig & { key: string }) => {
                 const key = x.key.trim();
                 if (this.devicesConfig[key] !== undefined) {
                     log.warn(`Device specific config: "${key}" appears more than once – only the last entry is used.`,
@@ -75,11 +79,11 @@ export class Platform implements DynamicPlatformPlugin {
             });
 
         const logger = Object.assign({}, log, {
-            debug: (...args) => {
+            debug: (message: string, ...args: unknown[]) => {
                 if (config['debug']) {
-                    log.info('\x1b[90m', ...args);
+                    log.info('\x1b[90m', message, ...args);
                 } else {
-                    log.debug(args.shift(), ...args);
+                    log.debug(message, ...args);
                 }
             },
         });
@@ -159,7 +163,7 @@ export class Platform implements DynamicPlatformPlugin {
      * This function is invoked when homebridge restores cached accessories from disk at startup.
      * It should be used to setup event handlers for characteristics and update respective values.
      */
-    async configureAccessory(accessory: PlatformAccessory) {
+    configureAccessory(accessory: PlatformAccessory): void {
         if (!this.accessories.map((a) => a.UUID).includes(accessory.UUID)) {
             this.accessories.push(accessory);
         }
@@ -255,7 +259,7 @@ export class Platform implements DynamicPlatformPlugin {
                     this.log.info('Create accessory:', device.label);
                     accessory = new this.api.platformAccessory(hapName(device.label), device.uuid);
                     //accessory.context.device = device;
-                    await this.configureAccessory(accessory);
+                    this.configureAccessory(accessory);
                     this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
                 }
 
@@ -264,11 +268,7 @@ export class Platform implements DynamicPlatformPlugin {
 
                 // Most specific mapper first; a device type without its own mapper gets the generic one
                 const { uiClass, widgetName } = device.definition;
-                const mapper = await import(`./mappers/${uiClass}/${widgetName}/${device.uniqueName}.js`)
-                    .catch(() => import(`./mappers/${uiClass}/${widgetName}.js`))
-                    .catch(() => import(`./mappers/${uiClass}.js`))
-                    .then((c) => c.default)
-                    .catch(() => Mapper);
+                const mapper = await loadMapper(uiClass, widgetName, device.uniqueName);
                 if (!this.mapped.has(device.uuid)) {
                     try {
                         new mapper(this, accessory, device).build();
@@ -313,7 +313,7 @@ export class Platform implements DynamicPlatformPlugin {
                         // the accessory does not yet exist, so we need to create it
                         this.log.info('Create accessory', actionGroup.label);
                         accessory = new this.api.platformAccessory(hapName(actionGroup.label, 'Scenario'), actionGroup.oid);
-                        await this.configureAccessory(accessory);
+                        this.configureAccessory(accessory);
                         this.api.registerPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, [accessory]);
                     }
 

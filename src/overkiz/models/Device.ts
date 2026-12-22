@@ -42,7 +42,7 @@ export default class Device extends EventEmitter {
     states: Array<State> = [];
 
     pendingUpdate = new Map<string, State>();
-    pendingUpdateTimer;
+    pendingUpdateTimer: NodeJS.Timeout | null = null;
 
     public definition: Definition = { type: '', widgetName: '', uiClass: '', commands: [] };
 
@@ -137,7 +137,7 @@ export default class Device extends EventEmitter {
         this.sensors.push(device);
     }
 
-    getState(stateName): State | null {
+    getState(stateName: string): State | null {
         if (this.states !== null) {
             for (const state of this.states) {
                 if (state.name === stateName) {
@@ -175,7 +175,7 @@ export default class Device extends EventEmitter {
     }
 
      
-    get(stateName): any | null {
+    get(stateName: string): any | null {
         if (this.states !== null) {
             for (const state of this.states) {
                 if (state.name === stateName) {
@@ -186,7 +186,7 @@ export default class Device extends EventEmitter {
         return null;
     }
 
-    getNumber(stateName): number {
+    getNumber(stateName: string): number {
         const val = this.get(stateName);
         return val ? Number.parseFloat(val) : 0;
     }

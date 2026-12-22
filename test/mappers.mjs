@@ -1,0 +1,158 @@
+// Device mappers: the right mapper is chosen for a device, Apple Home sees the right service, and a change in
+// Apple Home sends the right command to the gateway. Runs the mappers with the real HAP library (no Homebridge,
+// no gateway: commands are captured instead of sent).
+// Usage: npm run build && node test/mappers.mjs
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import * as hap from '@homebridge/hap-nodejs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dist = (p) => import(path.join(root, 'dist', p));
+const { Platform } = await dist('Platform.js');
+const { loadMapper } = await dist('mapperLoader.js');
+const { default: Mapper } = await dist('Mapper.js');
+const { default: Device } = await dist('overkiz/models/Device.js');
+
+const storage = fs.mkdtempSync(path.join(os.tmpdir(), 'tahoma-mappers-test-'));
+const logs = [];
+const log = Object.assign((...a) => logs.push(a.join(' ')),
+    { info: () => {}, debug: () => {}, success: () => {}, warn: (...a) => logs.push('WARN ' + a.join(' ')),
+        error: (...a) => logs.push('ERROR ' + a.join(' ')) });
+const api = { hap, user: { storagePath: () => storage }, on: () => {}, platformAccessory: hap.Accessory };
+const platform = new Platform(log, { platform: 'Tahoma', name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 'testtoken' }, api);
+// Capture the commands instead of sending them to a gateway
+let sent = [];
+platform.executeAction = (label, action) => {
+    sent.push(...action.commands.map((c) => [c.name, ...c.parameters]));
+    return Promise.resolve('exec-' + sent.length);
+};
+
+let n = 0;
+async function setup(uiClass, widgetName, commands, states = [], controllableName = 'io:TestComponent') {
+    n++;
+    const device = Object.assign(new Device(), {
+        deviceURL: `io://0000-0000-0000/${n}`, label: `${uiClass} ${n}`, controllableName,
+        definition: { type: 'ACTUATOR', uiClass, widgetName, commands: commands.map((commandName) => ({ commandName, nparams: 1 })) },
+        states: states.map(([name, value]) => ({ name, type: typeof value === 'number' ? 1 : 3, value })),
+    });
+    const MapperClass = await loadMapper(uiClass, widgetName, device.uniqueName);
+    const accessory = new hap.Accessory(device.label, device.uuid);
+    new MapperClass(platform, accessory, device).build();
+    return { MapperClass, accessory, device };
+}
+/** Set a characteristic as Apple Home does and return the commands sent (after debounce and batching) */
+async function set(accessory, service, characteristic, value) {
+    sent = [];
+    await accessory.getService(service).getCharacteristic(characteristic).handleSetRequest(value).catch(() => {});
+    await new Promise((r) => setTimeout(r, 800));
+    return sent;
+}
+let failed = 0;
+async function check(label, fn) {
+    try {
+        await fn();
+        console.log('PASS  ' + label);
+    } catch (error) {
+        failed++;
+        console.log('FAIL  ' + label + '\n      ' + (error?.message ?? error).split('\n').join('\n      '));
+    }
+}
+const C = hap.Characteristic;
+const S = hap.Service;
+
+// Choice of the mapper
+await check('mapper: widget without own mapper uses the class mapper', async () => {
+    const { default: RollerShutter } = await dist('mappers/RollerShutter.js');
+    assert.equal(await loadMapper('RollerShutter', 'PositionableRollerShutter', 'X'), RollerShutter);
+});
+await check('mapper: widget with own mapper is preferred', async () => {
+    const { default: Uno } = await dist('mappers/Awning/PositionableHorizontalAwningUno.js');
+    assert.equal(await loadMapper('Awning', 'PositionableHorizontalAwningUno', 'X'), Uno);
+});
+await check('mapper: unknown class gets the generic mapper', async () => {
+    assert.equal(await loadMapper('SomeFutureClass', 'SomeFutureWidget', 'X'), Mapper);
+});
+
+// Commands per device type
+await check('roller shutter: window covering, position 30 % → setClosure 70', async () => {
+    const { accessory } = await setup('RollerShutter', 'PositionableRollerShutter', ['setClosure', 'open', 'close', 'stop'],
+        [['core:ClosureState', 0], ['core:OpenClosedState', 'open']]);
+    assert.deepEqual(await set(accessory, S.WindowCovering, C.TargetPosition, 30), [['setClosure', 70]]);
+});
+await check('awning (TaHoma: Uno): window covering, position 40 % → setDeployment 40', async () => {
+    const { MapperClass, accessory } = await setup('Awning', 'PositionableHorizontalAwningUno',
+        ['setDeployment', 'deploy', 'undeploy', 'stop'], [['core:TargetClosureState', 0]]);
+    const { default: Uno } = await dist('mappers/Awning/PositionableHorizontalAwningUno.js');
+    assert.equal(MapperClass, Uno);
+    assert.deepEqual(await set(accessory, S.WindowCovering, C.TargetPosition, 40), [['setDeployment', 40]]);
+    assert.deepEqual(await set(accessory, S.WindowCovering, C.TargetPosition, 100), [['setDeployment', 100]]);
+});
+await check('awning without position feedback (RTS): open / close / my', async () => {
+    const { accessory } = await setup('Awning', 'UpDownHorizontalAwning', ['deploy', 'undeploy', 'my', 'stop'], [], 'rts:HorizontalAwningRTSComponent');
+    assert.deepEqual(await set(accessory, S.WindowCovering, C.TargetPosition, 100), [['deploy']]);
+    assert.deepEqual(await set(accessory, S.WindowCovering, C.TargetPosition, 0), [['undeploy']]);
+    assert.deepEqual(await set(accessory, S.WindowCovering, C.TargetPosition, 50), [['my']]);
+});
+await check('garage door: garage door opener, open / close', async () => {
+    const { accessory } = await setup('GarageDoor', 'PositionableGarageDoor', ['open', 'close', 'stop', 'setClosure'],
+        [['core:OpenClosedUnknownState', 'closed'], ['core:ClosureState', 100]]);
+    assert.deepEqual(await set(accessory, S.GarageDoorOpener, C.TargetDoorState, C.TargetDoorState.OPEN), [['open']]);
+    assert.deepEqual(await set(accessory, S.GarageDoorOpener, C.TargetDoorState, C.TargetDoorState.CLOSED), [['close']]);
+});
+await check('light without dimmer (TaHoma: TimedOnOffLight): switch, on / off', async () => {
+    const { accessory } = await setup('Light', 'TimedOnOffLight', ['on', 'off', 'onWithTimer'], [['core:OnOffState', 'off']]);
+    assert.deepEqual(await set(accessory, S.Switch, C.On, true), [['on']]);
+    assert.deepEqual(await set(accessory, S.Switch, C.On, false), [['off']]);
+});
+await check('dimmable light: brightness 40 → setIntensity 40', async () => {
+    const { accessory } = await setup('Light', 'DimmerLight', ['on', 'off', 'setIntensity'],
+        [['core:OnOffState', 'on'], ['core:LightIntensityState', 100]]);
+    assert.deepEqual(await set(accessory, S.Lightbulb, C.Brightness, 40), [['setIntensity', 40]]);
+});
+await check('on/off: switch, on / off', async () => {
+    const { accessory } = await setup('OnOff', 'StatefulOnOff', ['on', 'off'], [['core:OnOffState', 'off']]);
+    assert.deepEqual(await set(accessory, S.Switch, C.On, true), [['on']]);
+    assert.deepEqual(await set(accessory, S.Switch, C.On, false), [['off']]);
+});
+await check('gate: garage door opener, open / close; pedestrian position as lock', async () => {
+    const { accessory } = await setup('Gate', 'OpenCloseSlidingGateWithPedestrianPosition', ['open', 'close', 'stop', 'setPedestrianPosition'],
+        [['core:OpenClosedPedestrianState', 'closed']]);
+    assert.deepEqual(await set(accessory, S.GarageDoorOpener, C.TargetDoorState, C.TargetDoorState.OPEN), [['open']]);
+    assert.deepEqual(await set(accessory, S.GarageDoorOpener, C.TargetDoorState, C.TargetDoorState.CLOSED), [['close']]);
+    sent = [];
+    await accessory.getServiceById(S.LockMechanism, 'pedestrian').getCharacteristic(C.LockTargetState)
+        .handleSetRequest(C.LockTargetState.UNSECURED).catch(() => {});
+    await new Promise((r) => setTimeout(r, 800));
+    assert.deepEqual(sent, [['setPedestrianPosition']]);
+});
+await check('venetian blind: closure and slats in one command', async () => {
+    const { accessory } = await setup('ExteriorVenetianBlind', 'PositionableExteriorVenetianBlind',
+        ['setClosureAndOrientation', 'setClosure', 'setOrientation', 'open', 'close', 'stop'],
+        [['core:ClosureState', 0], ['core:SlateOrientationState', 0]]);
+    const commands = await set(accessory, S.WindowCovering, C.TargetPosition, 30);
+    assert.equal(commands.length, 1);
+    assert.equal(commands[0][0], 'setClosureAndOrientation');
+    assert.equal(commands[0][1], 70);
+});
+await check('a device without a command of its own stays idle while another device moves', async () => {
+    const { accessory, device } = await setup('RollerShutter', 'PositionableRollerShutter', ['setClosure'], [['core:ClosureState', 0]]);
+    platform.client.executionPool['exec-of-another-device'] = {};
+    try {
+        // idle: the position reported by the gateway is shown as the target in Apple Home
+        device.updateStates([{ name: 'core:ClosureState', type: 1, value: 60 }]);
+        await new Promise((r) => setTimeout(r, 300));
+        assert.equal(accessory.getService(S.WindowCovering).getCharacteristic(C.TargetPosition).value, 40);
+    } finally {
+        delete platform.client.executionPool['exec-of-another-device'];
+    }
+});
+await check('no errors in the log', async () => {
+    assert.deepEqual(logs.filter((l) => l.startsWith('ERROR')), []);
+});
+
+fs.rmSync(storage, { recursive: true, force: true });
+console.log(failed ? `Mapper test FAILED (${failed})` : 'Mapper test passed');
+process.exit(failed ? 1 : 0);

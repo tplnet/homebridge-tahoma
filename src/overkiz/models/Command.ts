@@ -3,7 +3,7 @@ export default class Command {
     name = '';
     parameters: any[] = [];
 
-    constructor(name, parameters?: any) {
+    constructor(name: string, parameters?: any) {
         this.name = name;
         if (parameters === undefined) {
             parameters = [];
