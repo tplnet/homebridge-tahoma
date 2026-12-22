@@ -1,4 +1,4 @@
-import { Characteristics, Services } from '../Platform.js';
+import { Services } from '../Platform.js';
 import { Service } from 'homebridge';
 import Mapper from '../Mapper.js';
 

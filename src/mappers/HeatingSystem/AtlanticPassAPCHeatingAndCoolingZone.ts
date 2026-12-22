@@ -92,7 +92,7 @@ export default class AtlanticPassAPCHeatingAndCoolingZone extends HeatingSystem 
             targetState = Characteristics.TargetHeatingCoolingState.OFF;
             this.currentState?.updateValue(Characteristics.CurrentHeatingCoolingState.OFF);
         } else {
-            targetTemperature = targetTemperature = this.device.get(`core:${heatingCooling}TargetTemperatureState`) ||
+            targetTemperature = this.device.get(`core:${heatingCooling}TargetTemperatureState`) ||
                 this.device.get('core:TargetTemperatureState');
             const currentTemperature = this.currentTemperature?.value || targetTemperature;
             if (heatingCooling === 'Heating') {
@@ -156,14 +156,16 @@ export default class AtlanticPassAPCHeatingAndCoolingZone extends HeatingSystem 
                 new Command('refreshTargetTemperature'),
                 new Command('refreshPassAPCHeatingProfile'),
             ];
-            this.executeCommands(commands).catch(() => undefined); // failure already logged by executeCommands
+            // failure already logged by executeCommands
+            this.executeCommands(commands).catch(() => undefined);
         }, 30 * 1000);
     }
 
     private launchRefreshTemperature() {
         clearTimeout(this.refreshStatesTimeout);
         this.refreshStatesTimeout = setTimeout(() => {
-            this.executeCommands(new Command('refreshTargetTemperature')).catch(() => undefined); // failure already logged by executeCommands
+            // failure already logged by executeCommands
+            this.executeCommands(new Command('refreshTargetTemperature')).catch(() => undefined);
         }, 30 * 1000);
     }
 }

@@ -1,8 +1,6 @@
-import type { Characteristic } from 'homebridge';
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
-import { TotalConsumptionCharacteristic } from '../../CustomCharacteristics.js';
 
 export default class AtlanticPassAPCHeatPump extends HeatingSystem {
     protected MIN_TEMP = 0;
@@ -37,7 +35,7 @@ export default class AtlanticPassAPCHeatPump extends HeatingSystem {
     }
 
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> {
+    protected getTargetTemperatureCommands(): Command | Array<Command> {
         return [];
     }
 
@@ -70,7 +68,7 @@ export default class AtlanticPassAPCHeatPump extends HeatingSystem {
         }
 
 
-        if (this.targetState !== undefined && targetState != null && this.isIdle) {
+        if (this.targetState !== undefined && targetState !== undefined && targetState !== null && this.isIdle) {
             this.targetState.updateValue(targetState);
         }
     }

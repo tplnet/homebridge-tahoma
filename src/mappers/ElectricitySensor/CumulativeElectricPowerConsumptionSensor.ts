@@ -1,4 +1,3 @@
-import { Services } from '../../Platform.js';
 import { Characteristic } from 'homebridge';
 import { CurrentConsumptionCharacteristic, TotalConsumptionCharacteristic } from '../../CustomCharacteristics.js';
 import ElectricitySensor from '../ElectricitySensor.js';

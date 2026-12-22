@@ -1,5 +1,5 @@
 import { Characteristics, Services } from '../Platform.js';
-import { Characteristic, CharacteristicSetCallback } from 'homebridge';
+import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import Mapper from '../Mapper.js';
 
@@ -34,7 +34,7 @@ export default class Light extends Mapper {
 
     protected async setOn(value) {
         const action = await this.executeCommands(this.getOnOffCommands(value));
-        action.on('update', (state, data) => {
+        action.on('update', (state) => {
             switch (state) {
                 case ExecutionState.COMPLETED:
                     break;
@@ -50,7 +50,7 @@ export default class Light extends Mapper {
 
     protected async setBrightness(value) {
         const action = await this.executeCommands(this.getBrightnessCommands(value));
-        action.on('update', (state, data) => {
+        action.on('update', (state) => {
             switch (state) {
                 case ExecutionState.COMPLETED:
                     break;
@@ -66,7 +66,7 @@ export default class Light extends Mapper {
 
     protected async setSaturation(value) {
         const action = await this.executeCommands(this.getSaturationCommands(value));
-        action.on('update', (state, data) => {
+        action.on('update', (state) => {
             switch (state) {
                 case ExecutionState.COMPLETED:
                     break;

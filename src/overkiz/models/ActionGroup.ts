@@ -1,9 +1,11 @@
 import Action from './Action.js';
 
 /** Scenario of the TaHoma app (cloud only) */
-export default interface ActionGroup {
+interface ActionGroup {
     oid: string;
     label: string;
     actions: Action[];
     metadata?: string;
 }
+
+export default ActionGroup;

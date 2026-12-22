@@ -1,4 +1,4 @@
-import { Characteristics, Services } from '../Platform.js';
+import { Characteristics } from '../Platform.js';
 import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import RollerShutter from './RollerShutter.js';
@@ -103,7 +103,7 @@ export default class VenetianBlind extends RollerShutter {
 
     async setTargetAnglePosition(value) {
         const action = await this.executeCommands(this.getTargetAngleCommands(value));
-        action.on('update', (state, data) => {
+        action.on('update', (state) => {
             switch (state) {
                 case ExecutionState.FAILED:
                     if (this.currentAngle) {

@@ -136,12 +136,14 @@ export default class RollerShutter extends Mapper {
                 case ExecutionState.IN_PROGRESS:
                     if (standalone) {
                         const delta = value - Number(this.currentPosition!.value);
-                        const duration = this.offsetMovementDuration * 1000 + Math.round(this.movementDuration * Math.abs(delta) * 1000 / 100);
+                        const duration = this.offsetMovementDuration * 1000
+                            + Math.round(this.movementDuration * Math.abs(delta) * 1000 / 100);
                         this.info('Will stop movement in ' + duration + ' millisec');
                         this.cancelTimeout = setTimeout(() => {
                             this.cancelTimeout = null;
                             if (this.isIdle) {
-                                this.executeCommands(new Command('stop'), true).catch(() => undefined); // failure already logged by executeCommands
+                                // failure already logged by executeCommands
+                                this.executeCommands(new Command('stop'), true).catch(() => undefined);
                             } else {
                                 this.cancelExecution().catch(this.error.bind(this));
                             }
@@ -162,7 +164,8 @@ export default class RollerShutter extends Mapper {
                         this.obstructionDetected?.updateValue(false);
                     }
                     if (this.blindsOnRollerShutter && value < 98) {
-                        this.executeCommands(new Command('setClosure', value + 2)).catch(() => undefined); // failure already logged by executeCommands
+                        // failure already logged by executeCommands
+                        this.executeCommands(new Command('setClosure', value + 2)).catch(() => undefined);
                     }
                     break;
                 case ExecutionState.FAILED:

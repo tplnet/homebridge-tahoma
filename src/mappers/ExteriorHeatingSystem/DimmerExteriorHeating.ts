@@ -1,4 +1,4 @@
-import { Characteristic, Service } from 'homebridge';
+import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../../overkiz/index.js';
 import { Characteristics, Services } from '../../Platform.js';
 import ExteriorHeatingSystem from '../ExteriorHeatingSystem.js';
@@ -19,7 +19,7 @@ export default class DimmerExteriorHeating extends ExteriorHeatingSystem {
 
     protected async setBrightness(value) {
         const action = await this.executeCommands(new Command('setLevel', 100 - value));
-        action.on('update', (state, data) => {
+        action.on('update', (state) => {
             switch (state) {
                 case ExecutionState.COMPLETED:
                     break;

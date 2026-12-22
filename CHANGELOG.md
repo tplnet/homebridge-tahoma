@@ -1,3 +1,9 @@
+## 3.2.2-beta.1 (2026-12-22)
+
+### Changed
+
+- Nothing changes in Apple Home, the settings or the log. Technical: `npm run lint` now checks all of `src/` – before, only the files directly in `src/` were checked, not the device mappers (`src/mappers/`) and the Overkiz client (`src/overkiz/`). The findings there are cleaned up (unused imports and parameters, quotes, line length, a doubled assignment, `!=` written out); the compiled code does the same as before
+
 ## 3.2.1 (2026-12-19)
 
 Fixes from the Homebridge verification review: more robust start-up and status updates. Nothing changes in your configuration. Tested as 3.2.1-beta.1 in the maintainer's system (start-up, roller shutters, garage door, lights).

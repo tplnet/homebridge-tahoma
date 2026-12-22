@@ -106,7 +106,7 @@ export default class DomesticHotWaterProduction extends WaterHeatingSystem {
     async setTargetShower(value) {
         const previous = this.targetShower?.value;
         const action = await this.executeCommands(new Command('setExpectedNumberOfShower', value));
-        action.on('update', (state, data) => {
+        action.on('update', (state) => {
             switch (state) {
                 case ExecutionState.FAILED:
                     if (previous) {

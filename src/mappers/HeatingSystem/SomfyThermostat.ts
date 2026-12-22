@@ -1,5 +1,5 @@
 import { Characteristics } from '../../Platform.js';
-import { Command, ExecutionState } from '../../overkiz/index.js';
+import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
 
 export default class SomfyThermostat extends HeatingSystem {
@@ -11,6 +11,7 @@ export default class SomfyThermostat extends HeatingSystem {
         Characteristics.TargetHeatingCoolingState.COOL,
         Characteristics.TargetHeatingCoolingState.OFF,
     ];
+
     private lastRefresh = Date.now();
 
     protected registerMainService() {
