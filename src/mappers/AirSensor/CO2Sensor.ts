@@ -1,6 +1,7 @@
 import { Characteristics } from '../../Platform.js';
 import { Characteristic } from 'homebridge';
 import AirSensor from '../AirSensor.js';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class RelativeHumiditySensor extends AirSensor {
     protected co2: Characteristic | undefined;
@@ -14,7 +15,7 @@ export default class RelativeHumiditySensor extends AirSensor {
 
     
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:CO2ConcentrationState':
                 this.co2?.updateValue(value);
@@ -23,7 +24,7 @@ export default class RelativeHumiditySensor extends AirSensor {
         }
     }
 
-    private co2ToQuality(value) {
+    private co2ToQuality(value: number) {
         if (value < 350) {
             return Characteristics.AirQuality.EXCELLENT;
         } else if (value < 1000) {

@@ -1,6 +1,9 @@
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
+import type { DeviceConfig } from '../../Platform.js';
 
 export default class AtlanticPassAPCHeatingAndCoolingZone extends HeatingSystem {
     protected THERMOSTAT_CHARACTERISTICS = ['prog'];
@@ -11,13 +14,13 @@ export default class AtlanticPassAPCHeatingAndCoolingZone extends HeatingSystem 
         Characteristics.TargetHeatingCoolingState.OFF,
     ];
 
-    private refreshStatesTimeout;
+    private refreshStatesTimeout: NodeJS.Timeout | undefined;
 
-    protected applyConfig(config) {
+    protected applyConfig(config: DeviceConfig) {
         super.applyConfig(config);
     }
 
-    protected getTargetStateCommands(value): Command | Array<Command> {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> {
         const heatingCooling = this.getHeatingCooling();
         const commands: Array<Command> = [];
         switch (value) {
@@ -34,7 +37,7 @@ export default class AtlanticPassAPCHeatingAndCoolingZone extends HeatingSystem 
         return commands;
     }
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> {
         const heatingCooling = this.getHeatingCooling();
         if (this.prog?.value) {
             if (this.device.hasCommand('setDerogatedTargetTemperature')) {
@@ -59,7 +62,7 @@ export default class AtlanticPassAPCHeatingAndCoolingZone extends HeatingSystem 
         }
     }
 
-    protected onStateChanged(name, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:TemperatureState':
                 this.onTemperatureUpdate(value);

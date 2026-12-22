@@ -2,14 +2,16 @@ import { Characteristics } from '../Platform.js';
 import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import RollerShutter from './RollerShutter.js';
+import type { StateValue } from '../overkiz/index.js';
+import type { DeviceConfig } from '../Platform.js';
 
 export default class VenetianBlind extends RollerShutter {
     protected currentAngle: Characteristic | undefined;
     protected targetAngle: Characteristic | undefined;
 
-    protected blindMode;
+    protected blindMode!: boolean;
 
-    protected applyConfig(config) {
+    protected applyConfig(config: DeviceConfig) {
         super.applyConfig(config);
         this.blindMode = config['blindMode'] || false;
     }
@@ -33,15 +35,15 @@ export default class VenetianBlind extends RollerShutter {
         return service;
     }
 
-    protected orientationToAngle(value) {
+    protected orientationToAngle(value: number) {
         return Math.round((value * 1.8) - 90);
     }
 
-    protected angleToOrientation(value) {
+    protected angleToOrientation(value: number) {
         return Math.round((value + 90) / 1.8);
     }
 
-    protected getTargetCommands(value): Command | Command[] {
+    protected getTargetCommands(value: number): Command | Command[] {
         if (this.stateless) {
             if (value === 100) {
                 return new Command('open');
@@ -69,30 +71,30 @@ export default class VenetianBlind extends RollerShutter {
         } else if (this.device.hasCommand('setClosureAndOrientation')) {
             return new Command('setClosureAndOrientation', [
                 this.reversedValue(value),
-                this.angleToOrientation(this.targetAngle?.value),
+                this.angleToOrientation(this.targetAngle?.value as number),
             ]);
         } else {
             const commands = [
                 new Command('setClosure', this.reversedValue(value)),
             ];
             if (this.device.hasCommand('setOrientation')) {
-                commands.push(new Command('setOrientation', this.angleToOrientation(this.targetAngle?.value)));
+                commands.push(new Command('setOrientation', this.angleToOrientation(this.targetAngle?.value as number)));
             }
             return commands;
         }
     }
 
-    protected getTargetAngleCommands(value) {
+    protected getTargetAngleCommands(value: number) {
         if (this.stateless) {
             return [];
         } else if (this.device.hasCommand('setClosureAndOrientation')) {
             return new Command('setClosureAndOrientation', [
-                this.reversedValue(this.targetPosition?.value),
+                this.reversedValue(this.targetPosition?.value as number),
                 this.angleToOrientation(value),
             ]);
         } else {
             const commands = [
-                new Command('setClosure', this.reversedValue(this.targetPosition?.value)),
+                new Command('setClosure', this.reversedValue(this.targetPosition?.value as number)),
             ];
             if (this.device.hasCommand('setOrientation')) {
                 commands.push(new Command('setOrientation', this.angleToOrientation(value)));
@@ -101,7 +103,7 @@ export default class VenetianBlind extends RollerShutter {
         }
     }
 
-    async setTargetAnglePosition(value) {
+    async setTargetAnglePosition(value: number) {
         const action = await this.executeCommands(this.getTargetAngleCommands(value));
         action.on('update', (state) => {
             switch (state) {
@@ -114,7 +116,7 @@ export default class VenetianBlind extends RollerShutter {
         });
     }
 
-    protected onStateChanged(name, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         if (this.blindMode) {
             switch (name) {
                 case 'core:OpenClosedState':

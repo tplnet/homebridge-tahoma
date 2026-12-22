@@ -2,6 +2,8 @@ import { Characteristics, Services } from '../Platform.js';
 import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import Mapper from '../Mapper.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../overkiz/index.js';
 
 export default class VentilationSystem extends Mapper {
     protected active: Characteristic | undefined;
@@ -18,7 +20,7 @@ export default class VentilationSystem extends Mapper {
         return service;
     }
 
-    protected getTargetStateCommands(value): Command | Array<Command> {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> {
         switch (value) {
             case Characteristics.TargetAirPurifierState.AUTO:
                 return new Command('setAirDemandMode', 'auto');
@@ -28,7 +30,7 @@ export default class VentilationSystem extends Mapper {
         }
     }
 
-    protected async setTargetState(value) {
+    protected async setTargetState(value: CharacteristicValue) {
         const action = await this.executeCommands(this.getTargetStateCommands(value));
         action.on('update', (state) => {
             switch (state) {
@@ -46,7 +48,7 @@ export default class VentilationSystem extends Mapper {
         });
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'io:AirDemandModeState':
                 switch (value) {

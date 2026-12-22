@@ -1,9 +1,11 @@
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import Alarm from '../Alarm.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class MyFoxAlarmController extends Alarm {
-    protected getTargetCommands(value): Command | Array<Command> {
+    protected getTargetCommands(value: CharacteristicValue): Command | Array<Command> {
         switch(value) {
             default:
             case Characteristics.SecuritySystemTargetState.STAY_ARM:
@@ -17,7 +19,7 @@ export default class MyFoxAlarmController extends Alarm {
         }
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch(name) {
             case 'myfox:AlarmStatusState':
                 switch(value) {

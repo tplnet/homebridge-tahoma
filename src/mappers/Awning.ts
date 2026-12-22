@@ -1,5 +1,6 @@
 import RollerShutter from './RollerShutter.js';
 import { Command } from '../overkiz/index.js';
+import type { StateValue } from '../overkiz/index.js';
 
 export default class Awning extends RollerShutter {
     /**
@@ -7,7 +8,7 @@ export default class Awning extends RollerShutter {
 	* HomeKit '0' (Close) => 0% Deployment
 	* HomeKit '100' (Open) => 100% Deployment
 	**/
-    protected getTargetCommands(value) {
+    protected getTargetCommands(value: number) {
         if(this.stateless) {
             if(value === 100) {
                 return new Command(this.reverse ? 'undeploy' : 'deploy');
@@ -30,11 +31,11 @@ export default class Awning extends RollerShutter {
         }
     }
 
-    protected reversedValue(value) {
+    protected reversedValue(value: number) {
         return this.reverse ? (100-value) : value;
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch(name) {
             case 'core:DeploymentState':
                 this.updateCurrentPosition(this.reversedValue(value));

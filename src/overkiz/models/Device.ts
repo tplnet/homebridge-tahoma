@@ -16,10 +16,13 @@ export function uuidV5(name: string, namespace = UUID_NAMESPACE): string {
     return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
+/** Value of a device state as the gateway sends it: number, string, boolean, object or array, depending on the state */
+export type StateValue = any;
+
 export interface State {
     name: string;
     type: number;
-    value: any;
+    value: StateValue;
 }
 
 export interface CommandDefinition {

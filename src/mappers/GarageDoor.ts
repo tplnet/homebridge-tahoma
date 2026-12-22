@@ -2,16 +2,19 @@ import { Characteristics, Services } from '../Platform.js';
 import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import Mapper from '../Mapper.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../overkiz/index.js';
+import type { DeviceConfig } from '../Platform.js';
 
 export default class GarageDoor extends Mapper {
     protected expectedStates = ['core:OpenClosedPartialState', 'core:OpenClosedUnknownState', 'core:OpenClosedState'];
     protected currentState: Characteristic | undefined;
     protected targetState: Characteristic | undefined;
 
-    protected cyclic;
-    protected cycleDuration;
+    protected cyclic!: boolean;
+    protected cycleDuration!: number;
 
-    protected applyConfig(config) {
+    protected applyConfig(config: DeviceConfig) {
         this.cyclic = config['cyclic'] || false;
         this.cycleDuration = (config['cycleDuration'] || 5) * 1000;
     }
@@ -30,7 +33,7 @@ export default class GarageDoor extends Mapper {
         return service;
     }
 
-    protected getTargetCommands(value) {
+    protected getTargetCommands(value: CharacteristicValue) {
         if (this.device.hasCommand('cycle')) {
             return new Command('cycle');
         } else {
@@ -38,7 +41,7 @@ export default class GarageDoor extends Mapper {
         }
     }
 
-    protected async setTargetState(value) {
+    protected async setTargetState(value: CharacteristicValue) {
         const previousTarget = this.targetState?.value;
         const action = await this.executeCommands(this.getTargetCommands(value));
         action.on('update', (state) => {
@@ -74,7 +77,7 @@ export default class GarageDoor extends Mapper {
         });
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         let targetState;
         if (this.expectedStates.includes(name)) {
             switch (value) {

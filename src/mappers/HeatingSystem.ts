@@ -3,6 +3,9 @@ import { Characteristic, Service } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import Mapper from '../Mapper.js';
 import { EcoCharacteristic, ProgCharacteristic, TotalConsumptionCharacteristic } from '../CustomCharacteristics.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../overkiz/index.js';
+import type { DeviceConfig } from '../Platform.js';
 
 export default class HeatingSystem extends Mapper {
     protected THERMOSTAT_CHARACTERISTICS: string[] = [];
@@ -25,11 +28,11 @@ export default class HeatingSystem extends Mapper {
 
     protected consumption: Characteristic | undefined;
 
-    protected derogationDuration;
-    protected comfortTemperature;
-    protected ecoTemperature;
+    protected derogationDuration!: number;
+    protected comfortTemperature!: number;
+    protected ecoTemperature!: number;
 
-    protected applyConfig(config) {
+    protected applyConfig(config: DeviceConfig) {
         this.derogationDuration = config['derogationDuration'] || 1;
         this.comfortTemperature = config['comfort'] || 19;
         this.ecoTemperature = config['eco'] || 17;
@@ -91,7 +94,7 @@ export default class HeatingSystem extends Mapper {
         return service;
     }
 
-    protected getTargetStateCommands(value): Command | Array<Command> | undefined {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> | undefined {
         switch (value) {
             case Characteristics.TargetHeatingCoolingState.AUTO:
                 return new Command('auto');
@@ -106,7 +109,7 @@ export default class HeatingSystem extends Mapper {
         }
     }
 
-    protected async setTargetState(value) {
+    protected async setTargetState(value: CharacteristicValue) {
         if (value === this.targetState?.value) {
             return;
         }
@@ -127,19 +130,19 @@ export default class HeatingSystem extends Mapper {
         });
     }
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> | undefined {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> | undefined {
         return new Command('setTargetTemperature', value);
     }
 
-    protected async setTargetTemperature(value) {
+    protected async setTargetTemperature(value: number) {
         await this.executeCommands(this.getTargetTemperatureCommands(value));
     }
 
-    protected getOnCommands(value): Command | Array<Command> | undefined {
+    protected getOnCommands(value: CharacteristicValue): Command | Array<Command> | undefined {
         return new Command('setOn', value);
     }
 
-    protected async setOn(value) {
+    protected async setOn(value: CharacteristicValue) {
         const action = await this.executeCommands(this.getOnCommands(value));
         action.on('update', (state) => {
             switch (state) {
@@ -151,7 +154,7 @@ export default class HeatingSystem extends Mapper {
     }
 
     protected getProgCommands(): Command | Array<Command> | undefined {
-        return this.getTargetStateCommands(this.targetState?.value);
+        return this.getTargetStateCommands(this.targetState?.value as CharacteristicValue);
     }
 
     protected sendProgCommands() {
@@ -160,11 +163,11 @@ export default class HeatingSystem extends Mapper {
         }
     }
 
-    protected onTemperatureUpdate(value) {
+    protected onTemperatureUpdate(value: StateValue) {
         this.currentTemperature?.updateValue(value > 273.15 ? (value - 273.15) : value);
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:TemperatureState': this.onTemperatureUpdate(value); break;
             case 'core:TargetTemperatureState':

@@ -2,6 +2,8 @@ import { Characteristics, Services } from '../Platform.js';
 import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import Mapper from '../Mapper.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../overkiz/index.js';
 
 export default class Light extends Mapper {
     protected on: Characteristic | undefined;
@@ -28,11 +30,11 @@ export default class Light extends Mapper {
         return service;
     }
 
-    protected getOnOffCommands(value): Command | Array<Command> {
+    protected getOnOffCommands(value: CharacteristicValue): Command | Array<Command> {
         return new Command(value ? 'on' : 'off');
     }
 
-    protected async setOn(value) {
+    protected async setOn(value: CharacteristicValue) {
         const action = await this.executeCommands(this.getOnOffCommands(value));
         action.on('update', (state) => {
             switch (state) {
@@ -44,11 +46,11 @@ export default class Light extends Mapper {
         });
     }
 
-    protected getBrightnessCommands(value): Command | Array<Command> {
+    protected getBrightnessCommands(value: CharacteristicValue): Command | Array<Command> {
         return new Command('setIntensity', value);
     }
 
-    protected async setBrightness(value) {
+    protected async setBrightness(value: CharacteristicValue) {
         const action = await this.executeCommands(this.getBrightnessCommands(value));
         action.on('update', (state) => {
             switch (state) {
@@ -60,11 +62,11 @@ export default class Light extends Mapper {
         });
     }
 
-    protected getSaturationCommands(value): Command | Array<Command> {
+    protected getSaturationCommands(value: CharacteristicValue): Command | Array<Command> {
         return new Command('setHueAndSaturation', [this.hue?.value, value]);
     }
 
-    protected async setSaturation(value) {
+    protected async setSaturation(value: CharacteristicValue) {
         const action = await this.executeCommands(this.getSaturationCommands(value));
         action.on('update', (state) => {
             switch (state) {
@@ -76,7 +78,7 @@ export default class Light extends Mapper {
         });
     }
 
-    protected onStateChanged(name: string, value): boolean {
+    protected onStateChanged(name: string, value: StateValue): boolean {
         switch (name) {
             case 'core:OnOffState':
                 this.on?.updateValue(value === 'on');

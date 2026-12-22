@@ -1,6 +1,8 @@
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class AtlanticPassAPCHeatPump extends HeatingSystem {
     protected MIN_TEMP = 0;
@@ -17,7 +19,7 @@ export default class AtlanticPassAPCHeatPump extends HeatingSystem {
         return service;
     }
 
-    protected getTargetStateCommands(value): Command | Array<Command> {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> {
         switch (value) {
             case Characteristics.TargetHeatingCoolingState.AUTO:
                 return new Command('setPassAPCOperatingMode', 'heating');
@@ -39,7 +41,7 @@ export default class AtlanticPassAPCHeatPump extends HeatingSystem {
         return [];
     }
 
-    protected onStateChanged(name, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'io:PassAPCOperatingModeState':
                 this.postpone(this.computeStates);

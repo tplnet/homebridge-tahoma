@@ -2,6 +2,9 @@ import { Characteristics, Services } from '../Platform.js';
 import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import Mapper from '../Mapper.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../overkiz/index.js';
+import type { DeviceConfig } from '../Platform.js';
 
 export default class Alarm extends Mapper {
     protected currentState: Characteristic | undefined;
@@ -11,7 +14,7 @@ export default class Alarm extends Mapper {
     protected nightZones: unknown | undefined;
     protected occupancySensor: unknown | undefined;
 
-    protected applyConfig(config) {
+    protected applyConfig(config: DeviceConfig) {
         this.stayZones = config.stayZones || 'A';
         this.nightZones = config.nightZones || 'B';
         this.occupancySensor = config.occupancySensor || false;
@@ -27,7 +30,7 @@ export default class Alarm extends Mapper {
         return service;
     }
 
-    protected getTargetCommands(value): Command | Array<Command> {
+    protected getTargetCommands(value: CharacteristicValue): Command | Array<Command> {
         switch (value) {
             default:
             case Characteristics.SecuritySystemTargetState.STAY_ARM:
@@ -41,7 +44,7 @@ export default class Alarm extends Mapper {
         }
     }
 
-    async setTargetState(value) {
+    async setTargetState(value: CharacteristicValue) {
         const action = await this.executeCommands(this.getTargetCommands(value));
         action.on('update', (state) => {
             switch (state) {
@@ -60,7 +63,7 @@ export default class Alarm extends Mapper {
         });
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:ActiveZonesState':
                 switch (value) {

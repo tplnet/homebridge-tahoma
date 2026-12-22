@@ -1,6 +1,7 @@
 import { Characteristic } from 'homebridge';
 import { CurrentConsumptionCharacteristic, TotalConsumptionCharacteristic } from '../../CustomCharacteristics.js';
 import ElectricitySensor from '../ElectricitySensor.js';
+import type { StateValue } from '../../overkiz/index.js';
 
 
 export default class CumulativeElectricPowerConsumptionSensor extends ElectricitySensor {
@@ -17,7 +18,7 @@ export default class CumulativeElectricPowerConsumptionSensor extends Electricit
         return service;
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:ElectricEnergyConsumptionState':
                 this.consumption?.updateValue(value / 1000);

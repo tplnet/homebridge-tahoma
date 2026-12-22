@@ -121,17 +121,17 @@ export default abstract class Mapper {
         }
     }
 
-    protected debounce(task: (value: CharacteristicValue) => Promise<unknown>, immediate: Array<CharacteristicValue> = []) {
+    protected debounce<T extends CharacteristicValue>(task: (value: T) => Promise<unknown>, immediate: Array<T> = []) {
         return async (value: CharacteristicValue) => {
             if (this.debounceTimer !== null) {
                 clearTimeout(this.debounceTimer);
             }
-            if (immediate.includes(value)) {
-                await task.bind(this, value)();
+            if (immediate.includes(value as T)) {
+                await task.bind(this, value as T)();
             } else {
                 this.debounceTimer = setTimeout(async () => {
                     this.debounceTimer = null;
-                    task.bind(this, value)().catch(() => null);
+                    task.bind(this, value as T)().catch(() => null);
                 }, 500);
             }
         };

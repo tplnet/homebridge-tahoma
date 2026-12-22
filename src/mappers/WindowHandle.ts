@@ -1,8 +1,9 @@
 import { Characteristics } from '../Platform.js';
 import ContactSensor from './ContactSensor.js';
+import type { StateValue } from '../overkiz/index.js';
 
 export default class WindowHandle extends ContactSensor {
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:ThreeWayHandleDirectionState':
                 switch (value) {

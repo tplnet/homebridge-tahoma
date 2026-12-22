@@ -3,6 +3,8 @@ import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../../overkiz/index.js';
 import WaterHeatingSystem from '../WaterHeatingSystem.js';
 import { CurrentShowerCharacteristic, TargetShowerCharacteristic } from '../../CustomCharacteristics.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class DomesticHotWaterProduction extends WaterHeatingSystem {
     protected THERMOSTAT_CHARACTERISTICS = ['eco'];
@@ -37,7 +39,7 @@ export default class DomesticHotWaterProduction extends WaterHeatingSystem {
         return services;
     }
 
-    protected getTargetStateCommands(value): Command | Array<Command> | undefined {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> | undefined {
         const commands = Array<Command>();
         if (this.device.hasCommand('setDHWMode')) {
             if (this.targetState?.value === Characteristics.TargetHeatingCoolingState.OFF) {
@@ -95,15 +97,15 @@ export default class DomesticHotWaterProduction extends WaterHeatingSystem {
         }
     }
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> {
         return new Command('setWaterTargetTemperature', value);
     }
 
-    protected getOnCommands(value): Command | Array<Command> {
+    protected getOnCommands(value: CharacteristicValue): Command | Array<Command> {
         return new Command('setBoostMode', value ? 'on' : 'off');
     }
 
-    async setTargetShower(value) {
+    async setTargetShower(value: CharacteristicValue) {
         const previous = this.targetShower?.value;
         const action = await this.executeCommands(new Command('setExpectedNumberOfShower', value));
         action.on('update', (state) => {
@@ -117,7 +119,7 @@ export default class DomesticHotWaterProduction extends WaterHeatingSystem {
         });
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'io:DHWBoostModeState':
             case 'modbuslink:DHWBoostModeState':
@@ -153,7 +155,7 @@ export default class DomesticHotWaterProduction extends WaterHeatingSystem {
         }
     }
 
-    protected computeStates(protcol) {
+    protected computeStates(protcol: string) {
         let targetState;
         if (this.device.get(protcol+':DHWAbsenceModeState') === 'off') {
             switch (this.device.get(protcol+':DHWModeState')) {

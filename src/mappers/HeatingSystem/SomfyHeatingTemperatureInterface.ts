@@ -1,6 +1,8 @@
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class SomfyHeatingTemperatureInterface extends HeatingSystem {
     protected THERMOSTAT_CHARACTERISTICS = ['prog', 'eco'];
@@ -13,7 +15,7 @@ export default class SomfyHeatingTemperatureInterface extends HeatingSystem {
         Characteristics.TargetHeatingCoolingState.OFF,
     ];
 
-    protected getTargetStateCommands(value): Command | Array<Command> | undefined {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> | undefined {
         switch (value) {
             case Characteristics.TargetHeatingCoolingState.AUTO:
                 return [
@@ -50,7 +52,7 @@ export default class SomfyHeatingTemperatureInterface extends HeatingSystem {
         }
     }
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> | undefined {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> | undefined {
         if (this.device.get('ovp:HeatingTemperatureInterfaceSetPointModeState') === 'comfort') {
             return new Command('setComfortTemperature', value);
         } else {
@@ -58,7 +60,7 @@ export default class SomfyHeatingTemperatureInterface extends HeatingSystem {
         }
     }
 
-    protected onStateChanged(name, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:OnOffState':
             case 'ovp:HeatingTemperatureInterfaceOperatingModeState':

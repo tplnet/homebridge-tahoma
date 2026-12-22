@@ -1,6 +1,8 @@
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class ThermostatSetPoint extends HeatingSystem {
     protected TARGET_MODES = [
@@ -14,11 +16,11 @@ export default class ThermostatSetPoint extends HeatingSystem {
         return service;
     }
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> {
         return new Command('setHeatingTargetTemperature', value);
     }
 
-    protected onStateChanged(name, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'zwave:SetPointHeatingValueState':
             case 'core:RoomTemperatureState':

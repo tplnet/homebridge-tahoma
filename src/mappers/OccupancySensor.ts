@@ -1,6 +1,7 @@
 import { Characteristics, Services } from '../Platform.js';
 import { Characteristic } from 'homebridge';
 import Mapper from '../Mapper.js';
+import type { StateValue } from '../overkiz/index.js';
 
 export default class OccupancySensor extends Mapper {
     protected occupancy: Characteristic | undefined;
@@ -18,7 +19,7 @@ export default class OccupancySensor extends Mapper {
         return service;
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:OccupancyState':
                 this.occupancy?.updateValue(value === 'personInside');

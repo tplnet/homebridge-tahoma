@@ -1,7 +1,8 @@
 import Pergola from '../Pergola.js';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class PergolaHorizontalAwningUno extends Pergola {
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         // Fix (https://github.com/dubocr/homebridge-tahoma/issues/305)
         value = 100 - value;
         switch (name) {

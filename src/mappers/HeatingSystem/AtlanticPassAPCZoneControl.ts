@@ -1,6 +1,8 @@
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class AtlanticPassAPCZoneControl extends HeatingSystem {
     protected TARGET_MODES = [
@@ -16,7 +18,7 @@ export default class AtlanticPassAPCZoneControl extends HeatingSystem {
         return service;
     }
 
-    protected getTargetStateCommands(value): Command | Array<Command> {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> {
         switch (value) {
             case Characteristics.TargetHeatingCoolingState.AUTO:
                 return [
@@ -45,11 +47,11 @@ export default class AtlanticPassAPCZoneControl extends HeatingSystem {
     }
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
-    protected getTargetTemperatureCommands(value): Command | Array<Command> {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> {
         return [];
     }
 
-    protected onStateChanged(name, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'io:PassAPCOperatingModeState':
             case 'core:HeatingCoolingAutoSwitchState':

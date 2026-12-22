@@ -1,6 +1,8 @@
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import WaterHeatingSystem from '../WaterHeatingSystem.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class AtlanticPassAPCDHW extends WaterHeatingSystem {
     protected THERMOSTAT_CHARACTERISTICS = ['eco', 'prog'];
@@ -14,7 +16,7 @@ export default class AtlanticPassAPCDHW extends WaterHeatingSystem {
         return services;
     }
 
-    protected getTargetStateCommands(value): Command | Array<Command> {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> {
         const commands: Array<Command> = [];
         switch (value) {
             case Characteristics.TargetHeatingCoolingState.AUTO:
@@ -37,7 +39,7 @@ export default class AtlanticPassAPCDHW extends WaterHeatingSystem {
         return commands;
     }
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> {
         if (this.targetState?.value === Characteristics.TargetHeatingCoolingState.COOL) {
             return new Command('setEcoTargetDHWTemperature', value);
         } else {
@@ -45,11 +47,11 @@ export default class AtlanticPassAPCDHW extends WaterHeatingSystem {
         }
     }
 
-    protected getOnCommands(value): Command | Array<Command> {
+    protected getOnCommands(value: CharacteristicValue): Command | Array<Command> {
         return new Command('setBoostOnOffState', value ? 'on' : 'off');
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:TargetDHWTemperatureState':
                 this.onTemperatureUpdate(value);

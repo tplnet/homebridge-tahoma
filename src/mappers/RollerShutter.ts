@@ -3,6 +3,9 @@ import { Characteristic, Service } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import Mapper from '../Mapper.js';
 import { MyPositionCharacteristic } from '../CustomCharacteristics.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../overkiz/index.js';
+import type { DeviceConfig } from '../Platform.js';
 
 export default class RollerShutter extends Mapper {
     // Maximum difference (in %) between reported and target position that is still shown as the target
@@ -16,18 +19,19 @@ export default class RollerShutter extends Mapper {
     protected obstructionDetected: Characteristic | undefined;
     protected my: Characteristic | undefined;
 
-    protected reverse;
-    protected initPosition;
-    protected defaultPosition;
-    protected blindsOnRollerShutter;
-    protected movementDuration;
-    protected offsetMovementDuration;
-    protected lowSpeed;
+    protected reverse!: boolean;
+    protected initPosition!: number;
+    protected defaultPosition!: number;
+    protected blindsOnRollerShutter!: boolean;
+    protected movementDuration!: number;
+    protected offsetMovementDuration!: number;
+    /** true, false or a time slot "HH:MM-HH:MM" */
+    protected lowSpeed!: boolean | string;
     protected lowSpeedSupported = false;
 
-    protected cancelTimeout;
+    protected cancelTimeout: NodeJS.Timeout | null = null;
 
-    protected applyConfig(config) {
+    protected applyConfig(config: DeviceConfig) {
         this.defaultPosition = config['defaultPosition'] || 0;
         this.initPosition = config['initPosition'] !== undefined ? config['initPosition'] : (config['defaultPosition'] || 50);
         this.reverse = config['reverse'] || false;
@@ -72,7 +76,7 @@ export default class RollerShutter extends Mapper {
     * HomeKit '0' (Close) => 0% Deployment
     * HomeKit '100' (Open) => 100% Deployment
     **/
-    protected getTargetCommands(value): Command | Command[] {
+    protected getTargetCommands(value: number): Command | Command[] {
         if (this.stateless) {
             if (value === 100) {
                 return new Command(this.reverse ? 'close' : 'open');
@@ -122,14 +126,14 @@ export default class RollerShutter extends Mapper {
     * HomeKit '0' (Close) => 100% Closure
     * HomeKit '100' (Open) => 0% Closure
     **/
-    async setTargetPosition(value) {
+    async setTargetPosition(value: number) {
         if (this.cancelTimeout !== null) {
             clearTimeout(this.cancelTimeout);
         }
         const standalone = this.stateless && this.movementDuration > 0 && value !== 100 && value !== 0;
         const action = await this.executeCommands(this.getTargetCommands(value), standalone);
         action.on('update', (state, data) => {
-            const positionState = (value === 100 || value > (this.currentPosition?.value || 0)) ?
+            const positionState = (value === 100 || value > ((this.currentPosition?.value as number) || 0)) ?
                 Characteristics.PositionState.INCREASING :
                 Characteristics.PositionState.DECREASING;
             switch (state) {
@@ -190,7 +194,7 @@ export default class RollerShutter extends Mapper {
     /**
     * Set My position
     **/
-    async setMyPosition(value) {
+    async setMyPosition(value: CharacteristicValue) {
         if (!value) {
             return;
         }
@@ -220,7 +224,7 @@ export default class RollerShutter extends Mapper {
         });
     }
 
-    protected reversedValue(value) {
+    protected reversedValue(value: number) {
         return this.reverse ? value : (100 - value);
     }
 
@@ -238,7 +242,7 @@ export default class RollerShutter extends Mapper {
         this.currentPosition?.updateValue(position);
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:ClosureState':
                 this.updateCurrentPosition(this.reversedValue(value));

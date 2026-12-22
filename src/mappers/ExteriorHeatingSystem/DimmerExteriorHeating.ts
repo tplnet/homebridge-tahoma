@@ -2,6 +2,7 @@ import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../../overkiz/index.js';
 import { Characteristics, Services } from '../../Platform.js';
 import ExteriorHeatingSystem from '../ExteriorHeatingSystem.js';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class DimmerExteriorHeating extends ExteriorHeatingSystem {
     protected level: Characteristic | undefined;
@@ -17,7 +18,7 @@ export default class DimmerExteriorHeating extends ExteriorHeatingSystem {
         return service;
     }
 
-    protected async setBrightness(value) {
+    protected async setBrightness(value: number) {
         const action = await this.executeCommands(new Command('setLevel', 100 - value));
         action.on('update', (state) => {
             switch (state) {
@@ -29,7 +30,7 @@ export default class DimmerExteriorHeating extends ExteriorHeatingSystem {
         });
     }
 
-    protected onStateChanged(name: string, value): boolean {
+    protected onStateChanged(name: string, value: StateValue): boolean {
         value = 100 - value;
         switch (name) {
             case 'core:LevelState':

@@ -2,6 +2,8 @@ import { Service } from 'homebridge';
 import { Command } from '../../../overkiz/index.js';
 import { Characteristics } from '../../../Platform.js';
 import DomesticHotWaterProduction from '../DomesticHotWaterProduction.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../../overkiz/index.js';
 
 export default class AtlanticDomesticHotWaterProductionV2_SPLIT_IOComponent extends DomesticHotWaterProduction {
     protected THERMOSTAT_CHARACTERISTICS = ['eco'];
@@ -22,12 +24,12 @@ export default class AtlanticDomesticHotWaterProductionV2_SPLIT_IOComponent exte
         return service;
     }
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> {
         const safeValue = value === 54 ? 54.5 : value;
         return new Command('setTargetTemperature', safeValue);
     }
 
-    protected getTargetStateCommands(value): Command | Array<Command> | undefined {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> | undefined {
         const commands = Array<Command>();
         if (this.targetState?.value === Characteristics.TargetHeatingCoolingState.OFF) {
             commands.push(new Command('setCurrentOperatingMode', { 'relaunch': 'off', 'absence': 'off' }));
@@ -50,11 +52,11 @@ export default class AtlanticDomesticHotWaterProductionV2_SPLIT_IOComponent exte
         return commands;
     }
 
-    protected getOnCommands(value): Command | Array<Command> {
+    protected getOnCommands(value: CharacteristicValue): Command | Array<Command> {
         return new Command('setCurrentOperatingMode', { 'relaunch': value ? 'on' : 'off', 'absence': 'off' });
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'io:MiddleWaterTemperatureState':
                 this.currentTemperature?.updateValue(value);

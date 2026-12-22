@@ -1,6 +1,8 @@
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class AtlanticElectricalHeaterWithAdjustableTemperatureSetpoint extends HeatingSystem {
     protected THERMOSTAT_CHARACTERISTICS = ['prog'];
@@ -18,7 +20,7 @@ export default class AtlanticElectricalHeaterWithAdjustableTemperatureSetpoint e
         return super.registerMainService();
     }
 
-    protected getTargetStateCommands(value): Command | Array<Command> {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> {
         switch (value) {
             case Characteristics.TargetHeatingCoolingState.AUTO:
                 if (this.device.get('io:NativeFunctionalLevelState') === 'Top') {
@@ -37,7 +39,7 @@ export default class AtlanticElectricalHeaterWithAdjustableTemperatureSetpoint e
         return [];
     }
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> | undefined {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> | undefined {
         if (this.prog?.value) {
             return new Command('setDerogatedTargetTemperature', value);
         } else {
@@ -45,7 +47,7 @@ export default class AtlanticElectricalHeaterWithAdjustableTemperatureSetpoint e
         }
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:TemperatureState':
                 this.onTemperatureUpdate(value);

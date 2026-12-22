@@ -1,6 +1,8 @@
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class SomfyThermostat extends HeatingSystem {
     protected MIN_TEMP = 0;
@@ -28,7 +30,7 @@ export default class SomfyThermostat extends HeatingSystem {
         return this.targetState?.value ?? Characteristics.TargetHeatingCoolingState.OFF;
     }
 
-    protected getTargetStateCommands(value): Command | Array<Command> | undefined {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> | undefined {
         switch (value) {
             case Characteristics.TargetHeatingCoolingState.AUTO:
                 return new Command('exitDerogation');
@@ -44,11 +46,11 @@ export default class SomfyThermostat extends HeatingSystem {
         }
     }
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> | undefined {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> | undefined {
         return new Command('setDerogation', [value, 'further_notice']);
     }
 
-    protected onStateChanged(name, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:TargetTemperatureState':
             case 'core:DerogatedTargetTemperatureState':

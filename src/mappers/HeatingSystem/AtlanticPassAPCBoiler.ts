@@ -1,16 +1,18 @@
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class AtlanticPassAPCBoiler extends HeatingSystem {
     protected registerMainService() {
         return this.registerSwitchService();
     }
 
-    protected getOnCommands(value): Command | Array<Command> {
+    protected getOnCommands(value: CharacteristicValue): Command | Array<Command> {
         return new Command('setPassAPCOperatingMode', value ? 'heating' : 'stop');
     }
 
-    protected onStateChanged(name, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'io:PassAPCOperatingModeState':
                 switch (value) {

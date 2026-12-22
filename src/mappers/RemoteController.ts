@@ -1,6 +1,7 @@
 import { Characteristic } from 'homebridge';
 import Mapper from '../Mapper.js';
 import { Characteristics, Services } from '../Platform.js';
+import type { StateValue } from '../overkiz/index.js';
 
 export default class RemoteController extends Mapper {
     protected event: Characteristic | undefined;
@@ -13,7 +14,7 @@ export default class RemoteController extends Mapper {
     }
     
     
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch(name) {
             default: this.event?.updateValue(value);
         }

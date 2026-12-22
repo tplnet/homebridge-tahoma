@@ -1,6 +1,8 @@
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 export default class AtlanticPassAPCHeatingZone extends HeatingSystem {
     protected THERMOSTAT_CHARACTERISTICS = ['eco', 'prog'];
@@ -11,7 +13,7 @@ export default class AtlanticPassAPCHeatingZone extends HeatingSystem {
         Characteristics.TargetHeatingCoolingState.OFF,
     ];
 
-    protected getTargetStateCommands(value): Command | Array<Command> {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> {
         const commands: Array<Command> = [];
         switch (value) {
             case Characteristics.TargetHeatingCoolingState.AUTO:
@@ -37,7 +39,7 @@ export default class AtlanticPassAPCHeatingZone extends HeatingSystem {
         return commands;
     }
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> {
         const duration = this.derogationDuration;
         const commands: Array<Command> = [];
         if (this.prog?.value) {
@@ -54,7 +56,7 @@ export default class AtlanticPassAPCHeatingZone extends HeatingSystem {
         return commands;
     }
 
-    protected onStateChanged(name, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:TemperatureState': this.onTemperatureUpdate(value); break;
             case 'core:TargetTemperatureState':

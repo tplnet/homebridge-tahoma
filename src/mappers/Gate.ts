@@ -2,6 +2,9 @@ import { Characteristics, Services } from '../Platform.js';
 import { Characteristic, Service } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import GarageDoor from './GarageDoor.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../overkiz/index.js';
+import type { DeviceConfig } from '../Platform.js';
 
 export default class Gate extends GarageDoor {
     protected expectedStates = ['core:OpenClosedPedestrianState'];
@@ -10,12 +13,12 @@ export default class Gate extends GarageDoor {
     protected targetPedestrian: Characteristic | undefined;
     protected on: Characteristic | undefined;
 
-    protected pedestrianCommand;
-    protected pedestrianDuration;
+    protected pedestrianCommand: string | undefined;
+    protected pedestrianDuration!: number;
 
-    protected cancelTimeout;
+    protected cancelTimeout: NodeJS.Timeout | null = null;
 
-    protected applyConfig(config) {
+    protected applyConfig(config: DeviceConfig) {
         super.applyConfig(config);
         this.pedestrianDuration = (config['pedestrianDuration'] || 0) * 1000;
         this.pedestrianCommand = ['setPedestrianPosition', 'partialPosition', 'my']
@@ -52,7 +55,7 @@ export default class Gate extends GarageDoor {
         return service;
     }
 
-    protected getLockCommands(value): Command | Array<Command> {
+    protected getLockCommands(value: CharacteristicValue): Command | Array<Command> {
         if (value === Characteristics.LockTargetState.UNSECURED && this.pedestrianCommand) {
             return new Command(this.pedestrianCommand);
         } else {
@@ -60,7 +63,7 @@ export default class Gate extends GarageDoor {
         }
     }
 
-    protected async setLock(value) {
+    protected async setLock(value: CharacteristicValue) {
         if (this.cancelTimeout !== null) {
             clearTimeout(this.cancelTimeout);
         }
@@ -98,7 +101,7 @@ export default class Gate extends GarageDoor {
         });
     }
 
-    protected getOnCommands(value): Command | Array<Command> {
+    protected getOnCommands(value: CharacteristicValue): Command | Array<Command> {
         if (value && this.pedestrianCommand) {
             return new Command(this.pedestrianCommand);
         } else {
@@ -106,7 +109,7 @@ export default class Gate extends GarageDoor {
         }
     }
 
-    protected async setOn(value) {
+    protected async setOn(value: CharacteristicValue) {
         const action = await this.executeCommands(this.getOnCommands(value));
         action.on('update', (state) => {
             switch (state) {
@@ -117,7 +120,7 @@ export default class Gate extends GarageDoor {
         });
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         let targetState;
         let targetPedestrian;
         if (this.expectedStates.includes(name)) {

@@ -1,3 +1,9 @@
+## 3.2.2-beta.3 (2026-12-22)
+
+### Changed
+
+- Nothing changes in Apple Home, the settings or the log. Technical: the whole plugin is now type-checked without implicit `any` (`noImplicitAny` in `tsconfig.json`; replaces `tsconfig.strict.json` of beta.2). The device mappers have types for state values (`StateValue`), values from Apple Home (`CharacteristicValue`, positions and angles as `number`) and their settings (`DeviceConfig`); `debounce()` is generic. The compiled code is the same as before, apart from two timers that now start as `null` instead of `undefined`
+
 ## 3.2.2-beta.2 (2026-12-22)
 
 ### Fixed

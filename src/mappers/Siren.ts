@@ -2,6 +2,8 @@ import { Characteristics, Services } from '../Platform.js';
 import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import Mapper from '../Mapper.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../overkiz/index.js';
 
 export default class Siren extends Mapper {
     protected mute: Characteristic | undefined;
@@ -19,11 +21,11 @@ export default class Siren extends Mapper {
         return service;
     }
 
-    protected getMuteCommands(value): Command | Array<Command> {
+    protected getMuteCommands(value: CharacteristicValue): Command | Array<Command> {
         return new Command(value ? 'off' : 'on');
     }
 
-    protected async setMute(value) {
+    protected async setMute(value: CharacteristicValue) {
         const action = await this.executeCommands(this.getMuteCommands(value));
         action.on('update', (state) => {
             switch (state) {
@@ -35,11 +37,11 @@ export default class Siren extends Mapper {
         });
     }
 
-    protected getVolumeCommands(value): Command | Array<Command> {
+    protected getVolumeCommands(value: CharacteristicValue): Command | Array<Command> {
         return new Command('setVolume', value);
     }
 
-    protected async setVolume(value) {
+    protected async setVolume(value: CharacteristicValue) {
         const action = await this.executeCommands(this.getVolumeCommands(value));
         action.on('update', (state) => {
             switch (state) {
@@ -51,7 +53,7 @@ export default class Siren extends Mapper {
         });
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:OnOffState':
                 this.mute?.updateValue(value === 'off');

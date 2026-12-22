@@ -1,6 +1,8 @@
 import { Characteristics } from '../../Platform.js';
 import { Command } from '../../overkiz/index.js';
 import HeatingSystem from '../HeatingSystem.js';
+import type { CharacteristicValue } from 'homebridge';
+import type { StateValue } from '../../overkiz/index.js';
 
 const FROSTPROTECTION_TEMP = 7;
 
@@ -23,7 +25,7 @@ export default class AtlanticElectricalHeater extends HeatingSystem {
         return service;
     }
 
-    protected getTargetStateCommands(value): Command | Array<Command> {
+    protected getTargetStateCommands(value: CharacteristicValue): Command | Array<Command> {
         switch (value) {
             case Characteristics.TargetHeatingCoolingState.AUTO:
                 return new Command('setHeatingLevel', this?.eco?.value ? 'eco' : 'comfort');
@@ -37,7 +39,7 @@ export default class AtlanticElectricalHeater extends HeatingSystem {
         return [];
     }
 
-    protected async setTargetTemperature(value) {
+    protected async setTargetTemperature(value: number) {
         if (this.targetState?.value === Characteristics.CurrentHeatingCoolingState.OFF) {
             return;
         }
@@ -57,7 +59,7 @@ export default class AtlanticElectricalHeater extends HeatingSystem {
         await this.executeCommands(this.getTargetTemperatureCommands(newValue));
     }
 
-    protected getTargetTemperatureCommands(value): Command | Array<Command> | undefined {
+    protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> | undefined {
         if (value === FROSTPROTECTION_TEMP) {
             this.targetState?.updateValue(Characteristics.CurrentHeatingCoolingState.COOL);
             return new Command('setHeatingLevel', 'frostprotection');
@@ -74,7 +76,7 @@ export default class AtlanticElectricalHeater extends HeatingSystem {
         return new Command('setHeatingLevel', this?.eco?.value ? 'eco' : 'comfort');
     }
 
-    protected onStateChanged(name, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         let targetState;
         switch (name) {
             case 'io:TargetHeatingLevelState':

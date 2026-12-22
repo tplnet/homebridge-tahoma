@@ -1,6 +1,7 @@
 import { Characteristics, Services } from '../Platform.js';
 import { Characteristic } from 'homebridge';
 import Mapper from '../Mapper.js';
+import type { StateValue } from '../overkiz/index.js';
 
 export default class TemperatureSensor extends Mapper {
     protected temperature: Characteristic | undefined;
@@ -11,7 +12,7 @@ export default class TemperatureSensor extends Mapper {
         return service;
     }
 
-    protected onStateChanged(name: string, value) {
+    protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:TemperatureState':
                 this.temperature?.updateValue(value > 200 ? (value - 273.15) : value);
