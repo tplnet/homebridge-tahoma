@@ -15,6 +15,13 @@ The plugin settings have two tabs: **Connection** and **Settings** (the form wit
 
 Nothing is changed until you click *Save*. The page connects only to your gateway or the Somfy cloud server of the selected region. Switching an existing configuration between the local API and the Somfy cloud makes Apple Home see all devices as new ones; the page warns before that.
 
+<details>
+<summary>Screenshot of the Connection tab</summary>
+
+![Connection tab with the overview](images/settings-connection.png)
+
+</details>
+
 - [All options](#all-options)
 - [Several gateways or accounts](#several-gateways-or-accounts)
 - [Password and token in config.json](#password-and-token-in-configjson)
@@ -89,7 +96,7 @@ One entry per device name or type: a name given twice is refused by the settings
 <details>
 <summary>Screenshots of the settings form</summary>
 
-Top of the settings form – one configuration per gateway or account:
+*Settings* tab – the form with all options:
 
 ![Settings form](images/settings-form.png)
 
