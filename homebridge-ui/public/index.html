@@ -120,7 +120,7 @@
 
   if (pluginConfig.length === 0) {
     // not configured yet
-    pluginConfig = [{ platform: PLATFORM, name: DEFAULT_NAME, service: 'local' }];
+    pluginConfig = [{ platform: PLATFORM, name: DEFAULT_NAME }];
     keys = [{ isNew: true }];
     await sendConfig();
   }
@@ -193,7 +193,7 @@
     $('tahoma-config-select').replaceChildren(...pluginConfig.map((config, index) => {
       const option = document.createElement('option');
       option.value = String(index);
-      option.textContent = configLabel(config, index);
+      option.textContent = configLabel(config, index, Boolean(keys[index]?.isNew) && config.service === undefined);
       option.selected = index === selected;
       return option;
     }));

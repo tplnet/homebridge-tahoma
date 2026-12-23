@@ -146,6 +146,73 @@ await check('venetian blind: closure and slats in one command', async () => {
     assert.equal(commands[0][0], 'setClosureAndOrientation');
     assert.equal(commands[0][1], 70);
 });
+/** Set position and slat angle as a scene does; returns the actions sent, each with its commands */
+async function scene(accessory, position, angle, angleFirst = false) {
+    const service = accessory.getService(S.WindowCovering);
+    const requests = [[C.TargetPosition, position], [C.TargetHorizontalTiltAngle, angle]];
+    const actions = [];
+    const execute = platform.executeAction;
+    platform.executeAction = (label, action) => {
+        actions.push(action);
+        return Promise.resolve('exec-scene');
+    };
+    try {
+        await Promise.all((angleFirst ? requests.reverse() : requests)
+            .map(([characteristic, value]) => service.getCharacteristic(characteristic).handleSetRequest(value)));
+        await new Promise((r) => setTimeout(r, 1200));
+    } finally {
+        platform.executeAction = execute;
+    }
+    return actions;
+}
+const commandsOf = (actions) => actions.map((action) => action.commands.map((c) => [c.name, ...c.parameters]));
+const blind = (...commands) => setup('VenetianBlind', 'DynamicVenetianBlind', [...commands, 'open', 'close', 'stop'],
+    [['core:ClosureState', 40], ['core:SlateOrientationState', 0]]);
+for (const angleFirst of [false, true]) {
+    const order = angleFirst ? 'angle first' : 'position first';
+    await check(`venetian blind: scene with position and slat angle (${order}) → one action with both new values`, async () => {
+        for (const [position, closure] of [[0, 100], [100, 0], [40, 60]]) {
+            const { accessory } = await blind('setClosure', 'setOrientation');
+            assert.deepEqual(commandsOf(await scene(accessory, position, 0, angleFirst)), [[['setClosure', closure], ['setOrientation', 50]]]);
+            const { accessory: combined } = await blind('setClosureAndOrientation');
+            assert.deepEqual(commandsOf(await scene(combined, position, 0, angleFirst)), [[['setClosureAndOrientation', closure, 50]]]);
+        }
+    });
+}
+await check('venetian blind: only the position or only the slat angle → one action, the other value is kept', async () => {
+    const { accessory } = await blind('setClosure', 'setOrientation');
+    assert.deepEqual(await set(accessory, S.WindowCovering, C.TargetPosition, 0), [['setClosure', 100], ['setOrientation', 0]]);
+    assert.deepEqual(await set(accessory, S.WindowCovering, C.TargetHorizontalTiltAngle, 0), [['setClosure', 100], ['setOrientation', 50]]);
+});
+await check('venetian blind: failed scene → slat angle shown as before', async () => {
+    const { accessory } = await blind('setClosure', 'setOrientation');
+    const [action] = await scene(accessory, 0, 0);
+    action.emit('update', 'FAILED', { failureType: 'TEST' });
+    assert.equal(accessory.getService(S.WindowCovering).getCharacteristic(C.TargetHorizontalTiltAngle).value, -90);
+});
+await check('venetian blind: closing that cannot be sent → error in Apple Home', async () => {
+    const { accessory } = await blind('setClosure', 'setOrientation');
+    const execute = platform.executeAction;
+    platform.executeAction = () => Promise.reject(new Error('TEST not sent'));
+    try {
+        await assert.rejects(accessory.getService(S.WindowCovering).getCharacteristic(C.TargetPosition).handleSetRequest(0));
+    } finally {
+        platform.executeAction = execute;
+    }
+});
+await check('venetian blind without feedback (RTS): open / close / my, "reverse" swaps open and close', async () => {
+    for (const reverse of [false, true]) {
+        platform.devicesConfig.VenetianBlind = { key: 'VenetianBlind', reverse };
+        try {
+            const { accessory } = await setup('VenetianBlind', 'UpDownVenetianBlind', ['open', 'close', 'my', 'stop'], [], 'rts:VenetianBlindRTSComponent');
+            assert.deepEqual(await set(accessory, S.WindowCovering, C.TargetPosition, 100), [[reverse ? 'close' : 'open']]);
+            assert.deepEqual(await set(accessory, S.WindowCovering, C.TargetPosition, 0), [[reverse ? 'open' : 'close']]);
+            assert.deepEqual(await set(accessory, S.WindowCovering, C.TargetPosition, 50), [['my']]);
+        } finally {
+            delete platform.devicesConfig.VenetianBlind;
+        }
+    }
+});
 await check('a device without a command of its own stays idle while another device moves', async () => {
     const { accessory, device } = await setup('RollerShutter', 'PositionableRollerShutter', ['setClosure'], [['core:ClosureState', 0]]);
     platform.client.executionPool['exec-of-another-device'] = {};
@@ -237,7 +304,7 @@ await check('gate: failed pedestrian command → locked again', async () => {
 });
 // The failures above are logged on purpose
 for (let i = logs.length - 1; i >= 0; i--) {
-    if (/FAILED: (TEST|CMDCANCELLED)$/.test(logs[i])) {
+    if (/(FAILED: (TEST|CMDCANCELLED)|TEST not sent)$/.test(logs[i])) {
         logs.splice(i, 1);
     }
 }

@@ -50,12 +50,12 @@ assert.deepEqual(target(instance, 0), ['setClosure', [100]]); checks++;
 assert.equal(warnings.length, 1); checks++;
 assert.match(warnings[0], /lowSpeed is set/); checks++;
 
-// time slot outside of now: normal speed; whole day: low speed
+// time slot outside of now: normal speed; around now: low speed (also in the first and last minute of an hour)
 const h = new Date().getHours();
 const pad = (n) => String((n + 24) % 24).padStart(2, '0');
 ({ instance } = mapper(RollerShutter, 'PositionableTiltedRollerShutter', ['setClosure', 'setClosureAndLinearSpeed'], { lowSpeed: `${pad(h + 2)}:00-${pad(h + 3)}:00` }));
 assert.equal(target(instance, 0)[0], 'setClosure'); checks++;
-({ instance } = mapper(RollerShutter, 'PositionableTiltedRollerShutter', ['setClosure', 'setClosureAndLinearSpeed'], { lowSpeed: `${pad(h + 1)}:00-${pad(h)}:59` }));
+({ instance } = mapper(RollerShutter, 'PositionableTiltedRollerShutter', ['setClosure', 'setClosureAndLinearSpeed'], { lowSpeed: `${pad(h - 1)}:00-${pad(h + 2)}:00` }));
 assert.equal(target(instance, 0)[0], 'setClosureAndLinearSpeed'); checks++;
 
 // widget PositionableRollerShutterWithLowSpeedManagement: low speed as before, and reverse now applies too

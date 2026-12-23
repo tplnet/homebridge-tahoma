@@ -18,13 +18,16 @@ export function serviceOf(config) {
 }
 
 export function serviceLabel(config) {
+    if (config?.service === '') {
+        return 'Somfy cloud'; // chosen on this page, region still open
+    }
     return SERVICE_LABELS[serviceOf(config)] ?? serviceOf(config);
 }
 
-/** Name of a configuration in the selection (only shown with several configurations) */
-export function configLabel(config, index) {
+/** Name of a configuration in the selection; `pending`: added on this page, local API or Somfy cloud not chosen yet */
+export function configLabel(config, index, pending = false) {
     const name = typeof config?.name === 'string' && config.name.trim() !== '' ? config.name.trim() : 'Configuration ' + (index + 1);
-    return name + ' – ' + serviceLabel(config);
+    return name + ' – ' + (pending ? 'not connected yet' : serviceLabel(config));
 }
 
 const additionalOf = (config) => (Array.isArray(config?.additionalGateways) ? config.additionalGateways : [])
@@ -149,7 +152,8 @@ const ACCESS_KEYS = ['service', 'user', 'password', 'gateway', 'token', 'gateway
 
 /**
  * Switches between local API ('local') and Somfy cloud ('cloud'). The settings that only fit one of them (credentials,
- * update intervals) are taken out and remembered, so that switching back restores them.
+ * update intervals) are taken out and remembered, so that switching back restores them. The region of the Somfy cloud
+ * is left open (service ''): the user chooses it, and saving is blocked until then (see missingSettings).
  */
 export function switchAccess(config, access, remembered = {}) {
     const from = serviceOf(config) === 'local' ? 'local' : 'cloud';
@@ -165,7 +169,7 @@ export function switchAccess(config, access, remembered = {}) {
         }
     }
     return {
-        config: { ...result, service: access === 'local' ? 'local' : 'somfy_europe', ...remembered[access] },
+        config: { ...result, service: access === 'local' ? 'local' : '', ...remembered[access] },
         remembered: { ...remembered, [from]: kept },
     };
 }
@@ -244,6 +248,8 @@ export function missingSettings(config) {
         if (withoutToken) {
             return 'Enter the token of the additional gateway ' + withoutToken.gateway.trim() + '.';
         }
+    } else if (config?.service === '') {
+        return 'Choose the region of your Somfy account.';
     } else if (!user || !password) {
         return 'Enter the e-mail address and password of your Somfy account.';
     }
@@ -355,9 +361,9 @@ export function newConfigName(configs) {
     return DEFAULT_NAME + ' ' + number;
 }
 
-/** Adds a configuration at the end (e.g. a second home with its own Somfy account) */
+/** Adds a configuration at the end (e.g. a second home); without a service, the Connection tab asks for it */
 export function addConfiguration(configs) {
-    return [...configs, { platform: PLATFORM, name: newConfigName(configs), service: 'somfy_europe' }];
+    return [...configs, { platform: PLATFORM, name: newConfigName(configs) }];
 }
 
 /** Removes a configuration; the last one is kept */

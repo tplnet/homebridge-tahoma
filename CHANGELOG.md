@@ -1,3 +1,15 @@
+## 3.2.3-beta.4 (2026-12-23)
+
+### Fixed
+
+- **Scenes with position and slat angle of a venetian blind.** When a scene fully opened or closed a blind and also set the slat angle, the plugin sent two commands half a second apart, the first one still with the old angle; some motors then stopped. Both values are now sent together. Fully opening or closing such a blind starts about 0.1 seconds later than before. Not tested with a real blind yet. Technical: `VenetianBlind.ts` collects position and angle (`requestTarget`); reported in dubocr/homebridge-tahoma#541
+- **"Reverse" now works for venetian blinds without position feedback (RTS).** The setting had no effect on them: open and close stayed swapped. If you set `reverse` for such a blind (or for its device type), it now moves the other way round – check the setting after the update. Reported in dubocr/homebridge-tahoma#495
+- **Plugin settings, *Add another gateway*:** the page no longer offers the Somfy cloud there. All gateways of a home use the same access: with the local API each one is added with its own token, a Somfy account already includes all gateways. The page now only shows the search, the token of the new gateway and the devices
+- **Plugin settings, *Add a second home*:** the new home is listed as *not connected yet* until you have chosen between your home network and the Somfy cloud. Before, it was called *Somfy cloud (Europe)* right away
+- **Plugin settings, Somfy cloud:** you choose the region of your account yourself (Europe, Australia or North America). Before, the *Connection* tab set Europe without asking. Existing configurations are not changed
+
+New cases in `test/mappers.mjs` for the venetian blinds. `test/low-speed.mjs` no longer fails in the last minute of an hour.
+
 ## 3.2.3-beta.3 (2026-12-23)
 
 ### Fixed

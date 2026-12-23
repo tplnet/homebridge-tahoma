@@ -27,6 +27,7 @@ const second = { pin: '2222-3333-4444', ip: '192.0.2.11' };
 check('configuration label with and without name', () => {
     assert.equal(configLabel({ name: 'TaHoma', service: 'local' }, 0), 'TaHoma – Local API');
     assert.equal(configLabel({ service: 'somfy_europe' }, 1), 'Configuration 2 – Somfy cloud (Europe)');
+    assert.equal(configLabel({ name: 'TaHoma 2' }, 1, true), 'TaHoma 2 – not connected yet', 'nothing chosen yet');
 });
 check('gateways of a configuration: first and additional ones (local), the account (cloud)', () => {
     const config = { service: 'local', user: '192.0.2.10', additionalGateways: [{ gateway: ' 192.0.2.11 ', token: 't' }, { token: 'x' }] };
@@ -114,7 +115,9 @@ check('removing a gateway: the next one takes the place of the first, an empty l
 check('switching between local API and Somfy cloud takes the credentials out and restores them', () => {
     const config = { name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 't', gatewayPin: '1234-5678-9012', pollingPeriod: 2, exclude: ['Garage'] };
     const cloud = switchAccess(config, 'cloud');
-    assert.deepEqual(cloud.config, { name: 'TaHoma', service: 'somfy_europe', exclude: ['Garage'] }, 'a token is never sent to the cloud');
+    assert.deepEqual(cloud.config, { name: 'TaHoma', service: '', exclude: ['Garage'] }, 'a token is never sent to the cloud, the region is open');
+    assert.equal(configLabel(cloud.config, 0), 'TaHoma – Somfy cloud');
+    assert.match(missingSettings({ ...cloud.config, user: 'a@example.com', password: 'p' }), /region/, 'not saved without a region');
     const account = setAccount(cloud.config, { service: 'somfy_australia', user: 'a@example.com', password: 'p' });
     const back = switchAccess(account, 'local', cloud.remembered);
     assert.deepEqual(back.config, config);
@@ -127,7 +130,7 @@ check('configurations: add with a unique name, remove (the last one stays)', () 
     assert.equal(newConfigName([a, b]), 'TaHoma 3');
     const added = addConfiguration([a]);
     assert.equal(added[0], a);
-    assert.deepEqual(added[1], { platform: 'Tahoma', name: 'TaHoma 2', service: 'somfy_europe' });
+    assert.deepEqual(added[1], { platform: 'Tahoma', name: 'TaHoma 2' });
     assert.deepEqual(removeAt([a, b], 0), [b]);
     assert.deepEqual(removeAt([a], 0), [a], 'the last configuration is kept');
 });

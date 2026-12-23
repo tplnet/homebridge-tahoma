@@ -1,8 +1,9 @@
 import { Characteristics } from '../Platform.js';
 import { Characteristic } from 'homebridge';
+import type { CharacteristicValue } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import RollerShutter from './RollerShutter.js';
-import type { StateValue } from '../overkiz/index.js';
+import type { Action, StateValue } from '../overkiz/index.js';
 import type { DeviceConfig } from '../Platform.js';
 
 export default class VenetianBlind extends RollerShutter {
@@ -10,6 +11,11 @@ export default class VenetianBlind extends RollerShutter {
     protected targetAngle: Characteristic | undefined;
 
     protected blindMode!: boolean;
+
+    /** Position and slat angle set in Apple Home that have not been sent yet */
+    private requested: { position?: number; angle?: number } = {};
+    private requestTimer: NodeJS.Timeout | null = null;
+    private requestDone: Array<{ resolve: () => void; reject: (error: unknown) => void }> = [];
 
     protected applyConfig(config: DeviceConfig) {
         super.applyConfig(config);
@@ -23,7 +29,19 @@ export default class VenetianBlind extends RollerShutter {
             this.currentAngle = service?.getCharacteristic(Characteristics.CurrentHorizontalTiltAngle);
             this.targetAngle = service?.getCharacteristic(Characteristics.TargetHorizontalTiltAngle);
             this.targetAngle?.setProps({ minStep: 10 });
-            this.targetAngle?.onSet(this.debounce(this.setTargetAnglePosition));
+            if (!this.blindMode) {
+                this.targetPosition?.onSet(async (value: CharacteristicValue) => {
+                    const sent = this.requestTarget({ position: value as number });
+                    if (value === 0 || value === 100) {
+                        await sent; // Apple Home shows an error if the command cannot be sent
+                    } else {
+                        sent.catch(() => undefined); // failure already logged by executeCommands
+                    }
+                });
+                this.targetAngle?.onSet((value: CharacteristicValue) => {
+                    this.requestTarget({ angle: value as number }).catch(() => undefined); // failure already logged by executeCommands
+                });
+            }
 
             if (this.blindMode && this.currentAngle) {
                 service?.removeCharacteristic(this.currentAngle);
@@ -33,6 +51,45 @@ export default class VenetianBlind extends RollerShutter {
             }
         }
         return service;
+    }
+
+    /**
+     * A scene sets position and slat angle one right after the other. Collect both and send them as one action: some
+     * motors stop when a second command follows while they start to move. Fully open / closed is sent after a short
+     * wait only, everything else after the usual delay for sliders.
+     */
+    private requestTarget(target: { position?: number; angle?: number }): Promise<void> {
+        Object.assign(this.requested, target);
+        if (this.requestTimer !== null) {
+            clearTimeout(this.requestTimer);
+        }
+        const { position } = this.requested;
+        this.requestTimer = setTimeout(() => {
+            this.requestTimer = null;
+            const done = this.requestDone;
+            this.requestDone = [];
+            this.sendRequested().then(
+                () => done.forEach(({ resolve }) => resolve()),
+                (error) => done.forEach(({ reject }) => reject(error)),
+            );
+        }, position === 0 || position === 100 ? 100 : 500);
+        return new Promise((resolve, reject) => this.requestDone.push({ resolve, reject }));
+    }
+
+    private async sendRequested() {
+        const { position, angle } = this.requested;
+        this.requested = {};
+        if (position === undefined) {
+            if (angle !== undefined) {
+                await this.setTargetAnglePosition(angle);
+            }
+            return;
+        }
+        // The command for the position includes the slat angle (targetAngle already has the new value)
+        const action = await this.setTargetPosition(position);
+        if (angle !== undefined) {
+            this.restoreAngleOnFailure(action);
+        }
     }
 
     protected orientationToAngle(value: number) {
@@ -45,18 +102,8 @@ export default class VenetianBlind extends RollerShutter {
 
     protected getTargetCommands(value: number): Command | Command[] {
         if (this.stateless) {
-            if (value === 100) {
-                return new Command('open');
-            } else if (value === 0) {
-                return new Command('close');
-            } else {
-                if (this.movementDuration > 0) {
-                    const delta = value - Number(this.currentPosition!.value);
-                    return new Command(delta > 0 ? 'open' : 'close');
-                } else {
-                    return new Command('my');
-                }
-            }
+            // Without feedback (RTS): open / close / my like a roller shutter, including "reverse"
+            return super.getTargetCommands(value);
         } else if (this.blindMode) {
             if (value === 100) {
                 return new Command('open');
@@ -105,6 +152,10 @@ export default class VenetianBlind extends RollerShutter {
 
     async setTargetAnglePosition(value: number) {
         const action = await this.executeCommands(this.getTargetAngleCommands(value));
+        this.restoreAngleOnFailure(action);
+    }
+
+    private restoreAngleOnFailure(action: Action) {
         action.on('update', (state) => {
             switch (state) {
                 case ExecutionState.FAILED:

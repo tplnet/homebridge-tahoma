@@ -189,6 +189,7 @@ export default class RollerShutter extends Mapper {
                     break;
             }
         });
+        return action;
     }
 
     /**

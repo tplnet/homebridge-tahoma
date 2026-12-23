@@ -35,6 +35,8 @@ function newView(config, isNew) {
     const complete = !isNew && !missingSettings(config);
     return {
         overview: complete,                 // overview or guided connection
+        adding: false,                      // adding a gateway to an existing local connection
+        before: [],                         // its gateways before that
         chosen: !isNew,                     // local / cloud has been chosen
         savedAccess: complete ? (serviceOf(config) === 'local' ? 'local' : 'cloud') : undefined,
         developerMode: complete && serviceOf(config) === 'local',
@@ -170,7 +172,8 @@ export function createConnectionPage(root, host) {
         view.login = undefined;
         const { config, remembered } = switchAccess(host.config(), access, view.remembered);
         view.remembered = remembered;
-        change(config);
+        // a new configuration has no service yet; the region of the Somfy cloud is chosen by the user
+        change({ ...config, service: config.service ?? '' });
     }
 
     // ---- parts of the page ----
@@ -315,12 +318,18 @@ export function createConnectionPage(root, host) {
             : used.filter((address) => pinOf(address) === gateway.pin).map((address) => ({ gateway, address })));
         const others = view.found.filter((gateway) => !isUsed(config, gateway) && !moved.some((entry) => entry.gateway === gateway));
         const nothing = view.searched && view.found.length === 0;
-        const part = section('Your gateway');
+        const part = section(view.adding ? 'Gateways of this home' : 'Your gateway');
+        if (view.adding) {
+            part.append(h('p', {}, 'Switch on Developer Mode for the further gateway in the TaHoma app and create a token for it. All gateways of this '
+                + 'home are connected through your home network. A gateway in another place, e.g. a holiday home, is a second home instead.'));
+        }
         if (view.searching) {
             part.append(h('p', {}, spinner('Searching your home network …')));
         } else if (view.searchError) {
             part.append(h('p', { class: 'text-danger small' }, 'Search failed: ' + view.searchError));
-        } else if (nothing) {
+        } else if (view.adding && view.searched && others.length === 0 && moved.length === 0 && used.length === view.before.length) {
+            part.append(h('p', {}, 'No further gateway found. Check that Developer Mode is switched on for it, or enter its address below.'));
+        } else if (nothing && !view.adding) {
             part.append(h('p', {}, 'No gateway answered. That does not have to mean that Developer Mode is off: the search does not reach gateways in '
                 + 'another network or VLAN.'),
             h('ul', { class: 'small' }, h('li', {}, 'Check in the TaHoma app that Developer Mode is still on.'),
@@ -328,7 +337,8 @@ export function createConnectionPage(root, host) {
         } else if (view.found.length > 1 && used.length === 0) {
             part.append(h('p', {}, view.found.length + ' gateways found. Choose the ones of this home.'));
         }
-        part.append(...used.map((address) => h('div', { class: 'used' }, tokenPart(address),
+        // while adding a gateway, the existing ones are only shown
+        part.append(...used.map((address) => view.adding && view.before.includes(address) ? gatewayRow(address) : h('div', { class: 'used' }, tokenPart(address),
             button('Remove this gateway', 'btn-link btn-sm text-danger p-0', () => change(removeGateway(host.config(), address))))));
         if (!view.searching) {
             part.append(...moved.map(({ gateway, address }) => h('div', { class: 'line flex-wrap' },
@@ -354,8 +364,9 @@ export function createConnectionPage(root, host) {
                 const gateway = { ip: address };
                 change(addresses().length === 0 ? applyGateway(host.config(), gateway) : addAdditionalGateway(host.config(), gateway));
             };
-            part.append(details('address', used.length === 0 && (nothing || Boolean(view.searchError)),
-                used.length === 0 ? 'Enter the address yourself' : 'Another gateway of this home (TaHoma 2.8: up to three)',
+            part.append(details('address', (used.length === 0 && nothing) || Boolean(view.searchError) || (view.adding && view.searched && others.length === 0
+                && used.length === view.before.length),
+                used.length === 0 || view.adding ? 'Enter the address yourself' : 'Another gateway of this home (TaHoma 2.8: up to three)',
                 h('div', { class: 'd-flex flex-wrap gap-2 mt-2' },
                     h('input', { type: 'text', class: 'form-control w-auto', id: 'tahoma-address', placeholder: '192.168.1.10', value: view.address,
                         oninput: (event) => {
@@ -388,7 +399,7 @@ export function createConnectionPage(root, host) {
             h('div', { class: 'choices mb-3' },
                 field('tahoma-region', 'Region', h('select', { id: 'tahoma-region', class: 'form-select',
                     onchange: (event) => enter({ service: event.target.value }).then(draw) },
-                services.map((value) => h('option', { value, selected: value === service }, serviceLabel({ service: value }))))),
+                services.map((value) => h('option', { value, selected: value === service, disabled: value === '' }, value === '' ? 'Choose your region' : serviceLabel({ service: value }))))),
                 field('tahoma-mail', 'E-mail address', h('input', { id: 'tahoma-mail', type: 'text', inputmode: 'email', class: 'form-control', autocomplete: 'off',
                     value: config.user ?? '', oninput: (event) => enter({ user: event.target.value.trim() }) })),
                 field('tahoma-password', 'Password', h('input', { id: 'tahoma-password', type: 'password', class: 'form-control',
@@ -398,7 +409,7 @@ export function createConnectionPage(root, host) {
 
     function loginPart() {
         return h('div', {}, h('div', { class: 'd-flex flex-wrap gap-2 align-items-center' },
-            button('Test login', 'btn-primary', login, view.loggingIn),
+            button('Test login', 'btn-primary', login, view.loggingIn || host.config().service === ''),
             view.loggingIn ? spinner('Logging in …') : view.login
                 ? h('span', { class: view.login.ok ? 'text-success' : 'text-danger' }, view.login.ok ? 'Login works' : view.login.message)
                 : h('span', { class: 'small text-muted' }, 'Only when you click, so that your account is not locked.')),
@@ -434,17 +445,23 @@ export function createConnectionPage(root, host) {
             }));
     }
 
+    /** A gateway with the result of its test */
+    function gatewayRow(address) {
+        const state = resultOf(address);
+        const pin = pinOf(address);
+        return h('div', { class: 'line flex-wrap' }, 'Gateway ' + (pin ?? address), pin && h('span', { class: 'text-muted small' }, address),
+            h('span', { class: 'ms-auto small' }, state?.checking ? spinner('Checking …')
+                : state?.result ? h('span', { class: state.result.ok ? 'text-success' : 'text-danger' },
+                    state.result.ok ? 'Connected' : describeGatewayError(state.result.message)) : ''));
+    }
+
     function overview() {
-        const rows = local() ? addresses().map((address) => {
-            const state = resultOf(address);
-            const pin = pinOf(address);
-            return h('div', { class: 'line flex-wrap' }, 'Gateway ' + (pin ?? address), pin && h('span', { class: 'text-muted small' }, address),
-                h('span', { class: 'ms-auto small' }, state?.checking ? spinner('Checking …')
-                    : state?.result ? h('span', { class: state.result.ok ? 'text-success' : 'text-danger' }, state.result.ok ? 'Connected' : describeGatewayError(state.result.message)) : ''));
-        }) : [h('div', { class: 'line' }, serviceLabel(host.config()), h('span', { class: 'text-muted small' }, host.config().user ?? '')), loginPart()];
-        const edit = (searching) => {
+        const rows = local() ? addresses().map(gatewayRow) : [h('div', { class: 'line' }, serviceLabel(host.config()), h('span', { class: 'text-muted small' }, host.config().user ?? '')), loginPart()];
+        const edit = (adding) => {
             view.overview = false;
-            if (searching && !view.searched) {
+            view.adding = adding;
+            view.before = addresses();
+            if (adding) {
                 search();
             } else {
                 draw();
@@ -471,6 +488,9 @@ export function createConnectionPage(root, host) {
     function title() {
         const state = connectionState();
         const name = host.homes() > 1 ? ': ' + (host.config().name ?? '') : '';
+        if (view.adding) {
+            return 'Add another gateway' + name;
+        }
         if (!view.overview) {
             return 'Connect your TaHoma' + name;
         }
@@ -486,7 +506,7 @@ export function createConnectionPage(root, host) {
         // drawing replaces the fields: keep the cursor where it is
         const active = root.contains(document.activeElement) ? document.activeElement : undefined;
         const selection = ['text', 'password'].includes(active?.type) ? [active.selectionStart, active.selectionEnd] : undefined;
-        const content = view.overview ? overview() : [
+        const content = view.overview ? overview() : view.adding ? [gateways(), deviceList()] : [
             accessChoice(),
             view.chosen && local() && developerMode(),
             view.chosen && local() && view.developerMode && gateways(),
@@ -501,6 +521,7 @@ export function createConnectionPage(root, host) {
             !view.overview && view.savedAccess && !missingSettings(host.config())
                 ? h('section', {}, button('Back to the overview', 'btn-outline-primary', () => {
                     view.overview = true;
+                    view.adding = false;
                     draw();
                 })) : '');
         if (active?.id) {
@@ -523,6 +544,10 @@ export function createConnectionPage(root, host) {
             if (first) {
                 view = newView(host.config(), isNew);
                 views.set(key, view);
+            }
+            if (!view.chosen && (host.config().user || host.config().password)) {
+                // entered in the settings form in the meantime
+                view.chosen = true;
             }
             draw();
             if (local() && view.overview && addresses().some((address) => !resultOf(address))) {
