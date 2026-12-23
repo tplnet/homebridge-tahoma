@@ -149,6 +149,89 @@ await check('a device without a command of its own stays idle while another devi
         delete platform.client.executionPool['exec-of-another-device'];
     }
 });
+// A command that does not finish: the gateway sends no state (nothing changed), Apple Home must show the real state again
+const { OPEN, CLOSED, OPENING, STOPPED } = C.CurrentDoorState;
+async function door(uiClass, widgetName, states, controllableName) {
+    const { accessory } = await setup(uiClass, widgetName, ['open', 'close', 'stop', 'setPedestrianPosition'], states, controllableName);
+    const service = accessory.getService(S.GarageDoorOpener);
+    const actions = [];
+    return {
+        accessory, actions,
+        shown: () => [service.getCharacteristic(C.CurrentDoorState).value, service.getCharacteristic(C.TargetDoorState).value],
+        send: async (target, characteristic = service.getCharacteristic(C.TargetDoorState)) => {
+            const execute = platform.executeAction;
+            platform.executeAction = (label, action) => {
+                actions.push(action);
+                return Promise.resolve('exec-door');
+            };
+            await characteristic.handleSetRequest(target);
+            platform.executeAction = execute;
+            return actions.at(-1);
+        },
+    };
+}
+for (const end of ['FAILED', 'TIMED_OUT', 'NOT_TRANSMITTED']) {
+    for (const [reported, state, target] of [['open', OPEN, C.TargetDoorState.CLOSED], ['closed', CLOSED, C.TargetDoorState.OPEN]]) {
+        for (const [uiClass, widget, stateName] of [['GarageDoor', 'PositionableGarageDoor', 'core:OpenClosedUnknownState'],
+            ['Gate', 'OpenCloseSlidingGateWithPedestrianPosition', 'core:OpenClosedPedestrianState']]) {
+            await check(`${uiClass}: ${reported}, command ends with ${end} → ${reported} again`, async () => {
+                const { send, shown } = await door(uiClass, widget, [[stateName, reported]]);
+                const action = await send(target);
+                action.emit('update', 'IN_PROGRESS');
+                assert.notEqual(shown()[0], state);
+                action.emit('update', end, { failureType: 'TEST' });
+                assert.deepEqual(shown(), [state, state]);
+            });
+        }
+    }
+}
+await check('garage door: stopped on the way (state unknown) → stopped, never closed', async () => {
+    const { send, shown } = await door('GarageDoor', 'PositionableGarageDoor', [['core:OpenClosedUnknownState', 'unknown'], ['core:OpenClosedState', 'closed']]);
+    const action = await send(C.TargetDoorState.CLOSED);
+    action.emit('update', 'IN_PROGRESS');
+    action.emit('update', 'FAILED', { failureType: 'TEST' });
+    assert.deepEqual(shown(), [STOPPED, C.TargetDoorState.OPEN]);
+});
+await check('garage door: a replaced command that fails does not change what the new one shows', async () => {
+    const { send, shown, actions } = await door('GarageDoor', 'PositionableGarageDoor', [['core:OpenClosedUnknownState', 'open']]);
+    (await send(C.TargetDoorState.CLOSED)).emit('update', 'IN_PROGRESS');
+    (await send(C.TargetDoorState.OPEN)).emit('update', 'IN_PROGRESS');
+    actions[0].emit('update', 'FAILED', { failureType: 'CMDCANCELLED' });
+    assert.deepEqual(shown(), [OPENING, C.TargetDoorState.OPEN]);
+    // the gateway reported "open" all the time, so no state follows
+    actions[1].emit('update', 'COMPLETED');
+    assert.deepEqual(shown(), [OPEN, C.TargetDoorState.OPEN]);
+});
+await check('garage door: completed before the new state arrives → still closing, no jump back to open', async () => {
+    const { send, shown } = await door('GarageDoor', 'PositionableGarageDoor', [['core:OpenClosedUnknownState', 'open']]);
+    const action = await send(C.TargetDoorState.CLOSED);
+    action.emit('update', 'IN_PROGRESS');
+    action.emit('update', 'COMPLETED');
+    assert.deepEqual(shown(), [C.CurrentDoorState.CLOSING, C.TargetDoorState.CLOSED]);
+});
+await check('garage door without feedback (RTS): failed command → back to the state before', async () => {
+    const { send, shown } = await door('GarageDoor', 'UpDownGarageDoor', [], 'rts:GarageDoorRTSComponent');
+    assert.deepEqual(shown(), [CLOSED, C.TargetDoorState.CLOSED]);
+    const action = await send(C.TargetDoorState.OPEN);
+    action.emit('update', 'IN_PROGRESS');
+    action.emit('update', 'FAILED', { failureType: 'TEST' });
+    assert.deepEqual(shown(), [CLOSED, C.TargetDoorState.CLOSED]);
+});
+await check('gate: failed pedestrian command → locked again', async () => {
+    const { accessory, send } = await door('Gate', 'OpenCloseSlidingGateWithPedestrianPosition', [['core:OpenClosedPedestrianState', 'closed']]);
+    const lock = accessory.getServiceById(S.LockMechanism, 'pedestrian');
+    const action = await send(C.LockTargetState.UNSECURED, lock.getCharacteristic(C.LockTargetState));
+    action.emit('update', 'IN_PROGRESS');
+    action.emit('update', 'FAILED', { failureType: 'TEST' });
+    assert.equal(lock.getCharacteristic(C.LockTargetState).value, C.LockTargetState.SECURED);
+    assert.equal(lock.getCharacteristic(C.LockCurrentState).value, C.LockCurrentState.SECURED);
+});
+// The failures above are logged on purpose
+for (let i = logs.length - 1; i >= 0; i--) {
+    if (/FAILED: (TEST|CMDCANCELLED)$/.test(logs[i])) {
+        logs.splice(i, 1);
+    }
+}
 await check('no errors in the log', async () => {
     assert.deepEqual(logs.filter((l) => l.startsWith('ERROR')), []);
 });

@@ -68,6 +68,7 @@ export default class Gate extends GarageDoor {
             clearTimeout(this.cancelTimeout);
         }
         const action = await this.executeCommands(this.getLockCommands(value));
+        this.latestAction = action;
         action.on('update', (state) => {
             switch (state) {
                 case ExecutionState.IN_PROGRESS:
@@ -95,6 +96,14 @@ export default class Gate extends GarageDoor {
                                 this.onStateChanged('core:OpenClosedPedestrianState', 'closed');
                             }, this.cycleDuration);
                         }
+                    }
+                    break;
+                case ExecutionState.FAILED:
+                case ExecutionState.TIMED_OUT:
+                case ExecutionState.NOT_TRANSMITTED:
+                    // Without feedback, stopping after the pedestrian duration also ends here: keep what is shown
+                    if (!this.stateless && this.latestAction === action) {
+                        this.restoreDoorState();
                     }
                     break;
             }

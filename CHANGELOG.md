@@ -1,3 +1,9 @@
+## 3.2.3-beta.1 (2026-12-23)
+
+### Fixed
+
+- **Garage doors and gates no longer stay at "Opening" or "Closing" in Apple Home after a command that did not finish.** When a movement was aborted, timed out or was not sent, and the door had not moved, Apple Home kept showing "Closing" for an open door (or "Opening" for a closed one) until its next movement. It now shows the state the gateway reports; a door that stopped on the way is shown as stopped, never as closed. The same applies to the pedestrian position of gates, and to closing and opening again right away. Technical: the gateway only sends changed states, so none followed; `GarageDoor.ts` restored only the target, not for an open door (`TargetDoorState.OPEN` is 0) and not after `TIMED_OUT` / `NOT_TRANSMITTED`. New cases in `test/mappers.mjs`
+
 ## 3.2.2 (2026-12-23)
 
 Correct status in Apple Home while another device moves, plus a code check of the whole plugin. Nothing changes in your configuration. Tested as 3.2.2-beta.1 to beta.3 in the maintainer's system (start-up, a roller shutter moved by remote control while another one was moved from Apple Home, more than 24 hours of normal use).
