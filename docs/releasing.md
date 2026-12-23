@@ -21,5 +21,6 @@ Larger changes (as for 3.0.0: Somfy TaHoma only, client built in) are developed 
 
 1. Create a branch for the change and bring `main` (e.g. Dependabot updates, fixes) into it regularly: `git merge main`.
 2. **Beta:** add a section at the top of `CHANGELOG.md`, e.g. `## X.Y.Z-beta.1 (date)`, then on the branch: `npm version X.Y.Z-beta.1` (next ones: `npm version prerelease --preid beta`) and `git push --follow-tags`. The workflow stages it with the npm dist-tag **`beta`** and marks the GitHub release as pre-release; `latest` is not affected. Approve on npm as usual.
+   Optional before the release: a **release candidate** (`X.Y.Z-rc.1`) for a last test in the live system. It gets the dist-tag `beta` too, so users of a beta are offered it.
 3. **Fix in the meantime:** on `main` as usual (`npm version patch`) – it becomes `latest`, betas are not affected.
 4. **Release:** write a `## X.Y.Z (date)` section that combines the changes of all betas, merge the branch into `main`, `npm version X.Y.Z` on `main`, push, approve. Users of the beta get the release as an update.
