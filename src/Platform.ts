@@ -17,7 +17,7 @@ import { loadKey, reveal } from './secret.js';
 export let Services: typeof Service;
 export let Characteristics: typeof Characteristic;
 
-/** One entry of Device specific config (`devicesConfig`): `key` names the device, the rest are its settings */
+/** One entry of the settings for single devices (`devicesConfig`): `key` names the device, the rest are its settings */
 export type DeviceConfig = { key?: string } & Record<string, any>;
 
 const DEFAULT_RETRY_DELAY = 60;
@@ -45,7 +45,7 @@ export class Platform implements DynamicPlatformPlugin {
 
     private readonly exclude: Array<string>;
     private readonly exposeScenarios: boolean | Array<string>;
-    /** Settings for single devices (Device specific config), by name, widget, class or ID */
+    /** Settings for single devices (`devicesConfig`), by name, widget, class or ID */
     public readonly devicesConfig: Record<string, DeviceConfig> = {};
 
     /** Commands collected within 100 ms, one execution per gateway */
@@ -66,13 +66,13 @@ export class Platform implements DynamicPlatformPlugin {
         this.exclude = parseNameList(config.exclude);
         this.exclude.push(...DEFAULT_EXCLUDE);
         this.exposeScenarios = Array.isArray(config.exposeScenarios) ? parseNameList(config.exposeScenarios) : config.exposeScenarios;
-        // Entries without a device name (e.g. an empty entry added by the settings form) apply to nothing: skip them
+        // Entries without a device name (e.g. an empty entry saved by the settings form up to version 3.2) apply to nothing: skip them
         // A name or type given twice: only the last entry applies
         config.devicesConfig?.filter((x: DeviceConfig) => typeof x?.key === 'string' && x.key.trim() !== '')
             .forEach((x: DeviceConfig & { key: string }) => {
                 const key = x.key.trim();
                 if (this.devicesConfig[key] !== undefined) {
-                    log.warn(`Device specific config: "${key}" appears more than once – only the last entry is used.`,
+                    log.warn(`Settings for single devices (devicesConfig): "${key}" appears more than once – only the last entry is used.`,
                         'Combine the entries into one.');
                 }
                 this.devicesConfig[key] = x;

@@ -6,29 +6,14 @@ import {
     switchAccess, setAccount, missingSettings, withGatewayPins, combineDevices, describeDevices, describeGatewayError, hiddenBy, setDeviceHidden, deviceReportUrl,
     isGatewayAddress,
 } from './setup.js';
+import { deviceEntries } from './options.js';
+import { h, button, section, tile, pill, toggle, createDraw } from './dom.js';
 
 const TOKEN_DELAY = 700;
 const MIN_TOKEN = 10;
 
-/** Creates an element; text is always set as text, never as HTML */
-function h(tag, props = {}, ...children) {
-    const element = document.createElement(tag);
-    for (const [key, value] of Object.entries(props)) {
-        if (key.startsWith('on')) {
-            element.addEventListener(key.slice(2), value);
-        } else if (key in element && typeof value !== 'string') {
-            element[key] = value;
-        } else if (value !== undefined) {
-            element.setAttribute(key, value);
-        }
-    }
-    element.append(...children.flat().filter((child) => child !== undefined && child !== null && child !== false));
-    return element;
-}
-const button = (label, style, onclick, disabled = false) => h('button', { type: 'button', class: 'btn ' + style, onclick, disabled }, label);
 const spinner = (text) => h('span', { class: 'text-muted' },
     h('span', { class: 'spinner-border spinner-border-sm me-2', role: 'status', 'aria-hidden': 'true' }), text);
-const section = (title, ...children) => h('section', {}, h('h2', { class: 'h5' }, title), ...children);
 
 /** State of the page for one configuration (never saved) */
 function newView(config, isNew) {
@@ -52,26 +37,14 @@ function newView(config, isNew) {
 
 /**
  * @param root element the page is drawn into
- * @param host { config(), update(config), changed(), request(path, body), addHome(), homes() }
+ * @param host { config(), update(config), changed(), request(path, body), addHome(), homes(), unsaved(), editDevice(name) }; `changed` is
+ *     called when the page is drawn
  */
 export function createConnectionPage(root, host) {
     let views = new WeakMap();
     let view;
     const timers = new Map();
-    // drawing between pressing and releasing the mouse button would take away the element that is being clicked
-    let pressed = false;
-    let drawLater = false;
-    root.addEventListener('pointerdown', () => {
-        pressed = true;
-    });
-    for (const type of ['pointerup', 'pointercancel']) {
-        window.addEventListener(type, () => setTimeout(() => {
-            pressed = false;
-            if (drawLater) {
-                draw();
-            }
-        }));
-    }
+    const draw = createDraw(root, paint);
 
     const local = () => serviceOf(host.config()) === 'local';
     const addresses = () => gatewaysOf(host.config()).map((gateway) => gateway.address).filter((address) => address !== '');
@@ -242,7 +215,7 @@ export function createConnectionPage(root, host) {
                 option('local', 'Directly in your home network',
                     'Local API, recommended. For TaHoma and TaHoma Switch. Fast, works without internet.'),
                 option('cloud', 'Via the Somfy cloud', 'With your Somfy account. Also for Connexoon and for a second home.')),
-            view.savedAccess && view.savedAccess !== access && h('div', { class: 'alert alert-warning small mt-3 mb-0', role: 'alert' },
+            view.savedAccess && view.savedAccess !== access && h('div', { class: 'message warn', role: 'alert' },
                 'Local API and Somfy cloud use different device IDs. After this change Apple Home sees all devices as new ones: '
                 + 'rooms, scenes and automations have to be set up again.'));
     }
@@ -424,39 +397,51 @@ export function createConnectionPage(root, host) {
         }
         const config = host.config();
         return section('Devices for Apple Home',
-            h('p', { class: 'mb-1' }, describeDevices(list, config)),
-            h('p', { class: 'small text-muted' }, view.savedAccess
-                ? 'Unticking a device removes it from Apple Home together with its room, scenes and automations. Ticking it again adds it as a new device.'
-                : 'Untick what should not appear in Apple Home.'),
-            list.map((device) => {
-                const hidden = hiddenBy(config, device);
-                const byType = Boolean(hidden && !hidden.byName);
-                const id = 'tahoma-device-' + device.id;
-                return h('div', { class: 'line device' },
-                    // hidden by a type or protocol (affects several devices): changed in the settings instead
-                    h('input', { type: 'checkbox', class: 'form-check-input', id, checked: !hidden, disabled: byType,
-                        onchange: (event) => change(setDeviceHidden(host.config(), device, !event.target.checked)) }),
-                    h('label', { for: id }, device.name,
-                        device.label !== device.name && h('span', { class: 'sub text-muted' }, 'TaHoma app: ' + device.label),
-                        byType && h('span', { class: 'sub text-muted' }, 'hidden by "' + hidden.entry + '" in the settings')),
-                    h('span', { class: 'kind small text-muted' }, device.uiClass + ', ' + device.protocol, h('span', { class: 'sub' }, device.widget),
-                        device.supported === false && h('span', { class: 'sub' }, 'Not supported yet, no function in Apple Home – ',
-                            h('a', { href: deviceReportUrl(device), target: '_blank', rel: 'noopener noreferrer' }, 'report this device'))));
-            }));
+            h('p', { class: 'text-muted' }, describeDevices(list, config)),
+            h('ul', { class: 'cards' }, list.map((device) => deviceCard(config, device))),
+            h('p', { class: 'hint' }, view.savedAccess
+                ? 'Switching a device off removes it from Apple Home together with its room, scenes and automations. Switched on again, it appears as a new device.'
+                : 'Switch off what should not appear in Apple Home.'));
+    }
+
+    function deviceCard(config, device) {
+        const hidden = hiddenBy(config, device);
+        const byType = Boolean(hidden && !hidden.byName);
+        const unsupported = device.supported === false;
+        const own = deviceEntries(config).find((entry) => [device.label, device.name].includes(entry.key.trim()));
+        const id = 'tahoma-device-' + device.id;
+        return h('li', { class: 'card-row' + (hidden || unsupported ? ' off' : '') }, tile(device.uiClass),
+            h('div', { class: 'info' },
+                h('div', { class: 'name' }, h('h3', {}, h('label', { class: 'm-0', for: id }, device.name)),
+                    hidden && pill(byType ? 'Hidden by "' + hidden.entry + '"' : 'Hidden'), unsupported && pill('Not supported yet', 'warn'),
+                    !hidden && own && pill('Own settings', 'own')),
+                h('div', { class: 'sub' }, device.uiClass + ' · ' + device.protocol,
+                    device.widget !== device.uiClass && h('span', { class: 'model' }, ' · ' + device.widget)),
+                device.label !== device.name && h('div', { class: 'sub' }, 'TaHoma app: ' + device.label),
+                unsupported && h('div', { class: 'sub' }, 'No function in Apple Home. ',
+                    h('a', { href: deviceReportUrl(device), target: '_blank', rel: 'noopener noreferrer' }, 'Report this device'))),
+            h('div', { class: 'actions' },
+                !hidden && button('Edit', 'btn-outline-primary', () => host.editDevice(own?.key ?? device.label)),
+                // hidden by a type or protocol (affects several devices): changed in the settings instead
+                toggle({ id, checked: !hidden, disabled: byType, title: byType ? 'Hidden by a type, see the Settings tab' : undefined,
+                    onchange: (event) => change(setDeviceHidden(host.config(), device, !event.target.checked)) })));
     }
 
     /** A gateway with the result of its test */
     function gatewayRow(address) {
         const state = resultOf(address);
         const pin = pinOf(address);
-        return h('div', { class: 'line flex-wrap' }, 'Gateway ' + (pin ?? address), pin && h('span', { class: 'text-muted small' }, address),
-            h('span', { class: 'ms-auto small' }, state?.checking ? spinner('Checking …')
-                : state?.result ? h('span', { class: state.result.ok ? 'text-success' : 'text-danger' },
-                    state.result.ok ? 'Connected' : describeGatewayError(state.result.message)) : ''));
+        const failed = state?.result && !state.result.ok;
+        return h('div', { class: 'card-row' }, tile('gateway'), h('div', { class: 'info' },
+            h('div', { class: 'name' }, h('h3', {}, 'Gateway ' + (pin ?? address)),
+                state?.checking ? pill('Checking …') : state?.result && pill(failed ? 'Not connected' : 'Connected', failed ? 'bad' : 'ok')),
+            pin && h('div', { class: 'sub' }, address), failed && h('div', { class: 'text-danger small' }, describeGatewayError(state.result.message))));
     }
 
     function overview() {
-        const rows = local() ? addresses().map(gatewayRow) : [h('div', { class: 'line' }, serviceLabel(host.config()), h('span', { class: 'text-muted small' }, host.config().user ?? '')), loginPart()];
+        const rows = local() ? h('div', { class: 'cards' }, addresses().map(gatewayRow))
+            : [h('div', { class: 'card-row mb-3' }, tile('cloud'), h('div', { class: 'info' },
+                h('h3', {}, serviceLabel(host.config())), h('div', { class: 'sub' }, host.config().user ?? ''))), loginPart()];
         const edit = (adding) => {
             view.overview = false;
             view.adding = adding;
@@ -467,7 +452,7 @@ export function createConnectionPage(root, host) {
                 draw();
             }
         };
-        return [section('Connection', ...rows, h('div', { class: 'd-flex flex-wrap gap-2 mt-3' },
+        return [section('Connection', rows, h('div', { class: 'd-flex flex-wrap gap-2 mt-3' },
             local() && button('Test again', 'btn-outline-primary', testAll, connectionState() === 'checking'),
             local() && button('Add another gateway', 'btn-outline-primary', () => edit(true)),
             button('Change connection', 'btn-outline-primary', () => edit(false)))),
@@ -497,15 +482,7 @@ export function createConnectionPage(root, host) {
         return { ok: 'Your TaHoma is connected', checking: 'Checking the connection …', failed: 'No connection to your TaHoma' }[state] ?? 'Your TaHoma is set up';
     }
 
-    function draw() {
-        if (pressed) {
-            drawLater = true;
-            return;
-        }
-        drawLater = false;
-        // drawing replaces the fields: keep the cursor where it is
-        const active = root.contains(document.activeElement) ? document.activeElement : undefined;
-        const selection = ['text', 'password'].includes(active?.type) ? [active.selectionStart, active.selectionEnd] : undefined;
+    function paint() {
         const content = view.overview ? overview() : view.adding ? [gateways(), deviceList()] : [
             accessChoice(),
             view.chosen && local() && developerMode(),
@@ -514,8 +491,9 @@ export function createConnectionPage(root, host) {
             view.chosen && local() && view.developerMode && deviceList(),
         ];
         const ready = view.chosen && connectionState() === 'ok' && !missingSettings(host.config());
-        root.replaceChildren(h('h1', { class: 'h4' }, title()), path(), ...content.filter(Boolean),
-            ready && host.unsaved() ? h('div', { class: 'alert alert-success mt-3 mb-0', role: 'status' },
+        host.changed?.();
+        return [h('h1', { class: 'h4' }, title()), path(), ...content.filter(Boolean),
+            ready && host.unsaved() ? h('div', { class: 'message', role: 'status' },
                 'Ready. Click Save below and restart Homebridge when asked.') : '',
             view.overview && host.homes() === 1 ? secondHome() : '',
             !view.overview && view.savedAccess && !missingSettings(host.config())
@@ -523,18 +501,13 @@ export function createConnectionPage(root, host) {
                     view.overview = true;
                     view.adding = false;
                     draw();
-                })) : '');
-        if (active?.id) {
-            const field = document.getElementById(active.id);
-            field?.focus();
-            if (selection && ['text', 'password'].includes(field?.type)) {
-                field.setSelectionRange(...selection);
-            }
-        }
+                })) : ''];
     }
 
     return {
         draw,
+        /** Devices of the shown configuration, as far as its gateways have been tested (local API) */
+        devices: () => local() ? devices() : [],
         /** Shows a configuration; `key` identifies it while the page is open, `isNew` starts with the choice of the access */
         show(key, isNew) {
             timers.forEach(clearTimeout);
@@ -546,7 +519,7 @@ export function createConnectionPage(root, host) {
                 views.set(key, view);
             }
             if (!view.chosen && (host.config().user || host.config().password)) {
-                // entered in the settings form in the meantime
+                // entered in the JSON config in the meantime
                 view.chosen = true;
             }
             draw();

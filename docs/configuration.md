@@ -2,15 +2,15 @@
 
 [← Back to the README](../README.md)
 
-The settings form of the Homebridge UI covers everything described here. This page is the reference for all options and for editing `config.json` directly.
+The plugin settings in the Homebridge UI cover everything described here. This page is the reference for all options and for editing `config.json` directly.
 
-The plugin settings have two tabs: **Connection** and **Settings** (the form with all options).
+The plugin settings have two tabs: **Connection** and [**Settings**](#the-settings-tab).
 
 *Connection* guides you through the first connection and shows an overview afterwards:
 
 - **Local API:** choose *Directly in your home network* and confirm that Developer Mode is switched on. The page then searches your network for TaHoma gateways (or enter the IP address or PIN yourself). Paste the token of the gateway: it is checked right away.
 - **Somfy cloud:** choose *Via the Somfy cloud* and enter your account. *Test login* logs in once and out again. The device list is not read, because Somfy limits it per day; after a rejected login the test pauses for a minute so that your account is not locked.
-- **Devices** (local API): a tick per device chooses which ones appear in Apple Home. Unticked devices are added to *Hidden devices and scenarios*; a hidden device is removed from Apple Home with its room and automations. A device type the plugin does not know yet is marked *Not supported yet*, with a link to report it (the link only contains the device type).
+- **Devices** (local API): a switch per device chooses which ones appear in Apple Home. Devices switched off are added to the [hidden devices](#the-settings-tab); a hidden device is removed from Apple Home with its room and automations. A device type the plugin does not know yet is marked *Not supported yet*, with a link to report it (the link only contains the device type). *Edit* opens the settings of a device.
 - **Overview:** once connected, the tab shows the gateways and devices. With the local API it tests the connection when it is opened.
 
 Nothing is changed until you click *Save*. The page connects only to your gateway or the Somfy cloud server of the selected region. Switching an existing configuration between the local API and the Somfy cloud makes Apple Home see all devices as new ones; the page warns before that.
@@ -21,6 +21,25 @@ Nothing is changed until you click *Save*. The page connects only to your gatewa
 ![Connection tab with the overview](images/settings-connection.png)
 
 </details>
+
+## The Settings tab
+
+- **General:** name of the configuration and a link to the connection.
+- **Settings for single devices:** choose a device and change only what it needs, see [Device specific configuration](#device-specific-configuration). The page shows the settings that fit the kind of device.
+- **Hidden from Apple Home:** names, types or radio protocols that should not appear (`exclude`).
+- **Scenarios** (Somfy cloud): none, all or only certain TaHoma scenarios as switches (`exposeScenarios`).
+- **Advanced:** update intervals, certificate check and debug log.
+
+Settings that only exist in the JSON config stay as they are.
+
+<details>
+<summary>Screenshot of the Settings tab</summary>
+
+![Settings tab](images/settings-form.png)
+
+</details>
+
+**Contents**
 
 - [All options](#all-options)
 - [Several gateways or accounts](#several-gateways-or-accounts)
@@ -42,14 +61,14 @@ Nothing is changed until you click *Save*. The page connects only to your gatewa
 | `refreshPeriod` | number (min) | `5` local / `1440` cloud | Full refresh interval, in case a change was missed. Local API: re-reads the states the gateway knows (cheap, no radio traffic). Cloud: asks the gateway to query the devices – allowed only once a day, lower values cause `429 QUOTA_EXCEEDED`. `0` disables it. Devices without feedback (RTS) cannot report their state either way |
 | `tlsInsecure` | boolean | `false` | Local API only: skip the gateway certificate check (by default verified against the [Overkiz root CA](https://ca.overkiz.com/overkiz-root-ca-2048.crt)). Use only if the connection fails with a certificate error |
 | `exclude` | string[] | `[]` | Devices and scenarios to hide: name as shown in the log at startup (e.g. `Garage` from the line `Configure device Garage`) or in the TaHoma app, a type from the line below it (UI class or widget, e.g. `"PositionableHorizontalAwning"`) or a radio protocol (`"io"`, `"rts"`). One name per entry; several names separated by commas in one entry work as well. A hidden device is removed from Apple Home, including its room and automations |
-| `exposeScenarios` | boolean / string[] | `false` | Cloud only (the local API offers no scenarios): show TaHoma scenarios as switches in Apple Home. `true` for all, or a list of scenario names for only these (JSON config) |
+| `exposeScenarios` | boolean / string[] | `false` | Cloud only (the local API offers no scenarios): show TaHoma scenarios as switches in Apple Home. `true` for all, or a list of scenario names for only these |
 | `devicesConfig` | object[] | `[]` | Per-device settings, see [below](#device-specific-configuration) |
 | `debug` | boolean | `false` | Detailed log for all devices (commands, states, requests to the gateway) – for troubleshooting. For a single device see [`devicesConfig`](#all-devices) |
 
 
 ## Several gateways or accounts
 
-**Several gateways in one installation (local API).** Since TaHoma 2.8 an installation can use up to three gateways, e.g. to close radio gaps in a large house. Add the further gateways in the *Connection* tab (*Add another gateway*), which finds them in your network – each needs its own token from the TaHoma app. In the settings form they are under *Additional gateways*. All devices then appear in the same bridge:
+**Several gateways in one installation (local API).** Since TaHoma 2.8 an installation can use up to three gateways, e.g. to close radio gaps in a large house. Add the further gateways in the *Connection* tab (*Add another gateway*), which finds them in your network – each needs its own token from the TaHoma app. All devices then appear in the same bridge:
 
 ```json
 {
@@ -72,37 +91,31 @@ Nothing is changed until you click *Save*. The page connects only to your gatewa
 **Two homes** need two configurations – for example the local API at home and the Somfy cloud for a holiday home, or two separate Somfy accounts. Each configuration has its own settings and runs as its own child bridge – in the Home app, add that child bridge to the other home, so that its devices appear there. In the plugin settings, click *Add a second home* in the *Connection* tab; with several homes a selection appears above the tabs – both tabs show the selected one (*Remove this home* deletes it):
 
 - Give each configuration its own `name`, and never use the same gateway twice.
-- If both homes are in the **same Somfy account** (several installations), check after the first start that the cloud configuration shows only the devices of the holiday home – otherwise the devices of your home appear twice in Apple Home. Hide them there with *Hidden devices and scenarios*.
+- If both homes are in the **same Somfy account** (several installations), check after the first start that the cloud configuration shows only the devices of the holiday home – otherwise the devices of your home appear twice in Apple Home. Hide them there with *Hidden from Apple Home* in the *Settings* tab.
 - Run each configuration as a separate **child bridge** (Homebridge settings → *Bridges*). Homebridge does not load the same platform twice in one bridge – it reports that the platform "is configured multiple times".
 - After deleting a configuration (or its child bridge), remove its devices with Homebridge settings → *Remove Bridge Accessories* (choose that bridge only). Otherwise they stay in Homebridge's accessory cache and are still listed.
 
 ## Password and token in config.json
 
-Since version 3.2 the plugin settings save the password (Somfy cloud) and the tokens (local API, also those of *Additional gateways*) encrypted as `"enc:v1:…"` instead of plain text. In the settings form you still enter them as usual; the eye symbol in the field shows them in plain text. The plugin and the connection test read both forms.
+Since version 3.2 the plugin settings save the password (Somfy cloud) and the tokens (local API, also those of further gateways) encrypted as `"enc:v1:…"` instead of plain text. In the *Connection* tab you still enter them as usual. The plugin and the connection test read both forms.
 
 - **The key** is random and belongs to your installation: the file `tahoma-secret.key` in the Homebridge storage directory (next to `config.json`, readable only by the Homebridge user). The plugin settings create it when a password or token is saved for the first time. It is not part of `config.json`, so a copy or a screenshot of `config.json` does not reveal the password or token.
 - **Backups:** a Homebridge backup contains `config.json` and the key file, so a restored backup keeps working – and a backup should still be kept private.
-- **New installation without the key file** (e.g. only `config.json` copied over), or a damaged key file: the plugin cannot read the password / token and says so in the log; the settings form shows the field empty. Enter the password / token again and save – a new key is created if needed.
+- **New installation without the key file** (e.g. only `config.json` copied over), or a damaged key file: the plugin cannot read the password / token and says so in the log; the *Connection* tab shows the field empty. Enter the password / token again and save – a new key is created if needed.
 - Values entered as plain text in the JSON config keep working. They are encrypted the next time you save in the plugin settings.
 - The same value always gives the same text, so saving again without changes does not change `config.json`.
 - **Going back to a version before 3.2:** older versions cannot read `"enc:v1:…"` (the gateway rejects the token, the Somfy login fails). After the downgrade, enter the token or password again in the plugin settings.
 
 ## Device specific configuration
 
-Most devices work without any extra settings. `devicesConfig` (settings form: *Device specific config*) is only needed to adapt single devices or device types – for example a roller shutter installed the wrong way round, or an RTS shutter without position feedback.
+Most devices work without any extra settings. `devicesConfig` (plugin settings: *Settings for single devices*) is only needed to adapt single devices or device types – for example a roller shutter installed the wrong way round, or an RTS shutter without position feedback.
 
 One entry per device name or type: a name given twice is refused by the settings page (with the JSON config the last entry applies and the log shows a warning). A device can match several entries – its name and its type – and then gets the settings of both, the entry with its name winning.
 
 <details>
-<summary>Screenshots of the settings form</summary>
+<summary>Screenshot of the settings of a device</summary>
 
-*Settings* tab – the form with all options:
-
-![Settings form](images/settings-form.png)
-
-*Device specific config* with collapsed entries named after their device, and a new entry:
-
-![Device specific config](images/settings-device-config.png)
+![Settings for single devices](images/settings-device-config.png)
 
 </details>
 
@@ -129,7 +142,7 @@ When several entries match a device, their settings are combined; the more speci
 ]
 ```
 
-Only the settings of the section that matches the device have an effect; the others are ignored for it. In the settings form, the sections are named after the device kinds.
+Only the settings that match the kind of device have an effect; the others are ignored for it. The plugin settings show only the matching ones.
 
 ### Roller shutters, awnings, screens, windows, curtains (WindowCovering)
 
@@ -139,7 +152,7 @@ Only the settings of the section that matches the device have an effect; the oth
 | `defaultPosition` | number | `0` | Only for devices without position feedback (RTS, up/down only): position shown after a command, e.g. `50` |
 | `movementDuration` | number (s) | `0` | Only for devices without position feedback (RTS): time of a full movement from open to closed. Enables intermediate positions – the plugin stops the device after the calculated time (`0` = off) |
 | `offsetMovementDuration` | number (s) | `0` | Used with `movementDuration`: extra time until the device actually starts moving |
-| `lowSpeed` | boolean / string | `false` | Only for roller shutters that offer a low speed ("discreet" in the TaHoma app, command `setClosureAndLinearSpeed`, any widget): use the silent low speed. Without that command the log shows a warning and the shutter moves at normal speed. As string `"HH:MM-HH:MM"` only in that time slot (may span midnight, e.g. `"22:00-07:00"`; JSON config only) |
+| `lowSpeed` | boolean / string | `false` | Only for roller shutters that offer a low speed ("discreet" in the TaHoma app, command `setClosureAndLinearSpeed`, any widget): use the silent low speed. Without that command the log shows a warning and the shutter moves at normal speed. As string `"HH:MM-HH:MM"` only in that time slot (may span midnight, e.g. `"22:00-07:00"`) |
 
 ### Venetian and exterior blinds
 

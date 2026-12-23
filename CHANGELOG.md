@@ -1,3 +1,17 @@
+## 3.2.3-beta.5 (2026-12-23)
+
+### Changed
+
+- **New *Settings* tab in the plugin settings.** It replaces the long form and looks like the *Connection* tab. Your configuration stays as it is, including settings that only exist in the JSON config
+  - **Settings for single devices:** choose the device from a list instead of typing its name. The page only shows the settings that fit the kind of device, and says in one line what is changed. If a setting comes from an entry for the whole device type, this is shown too
+  - **Low speed at certain times** (e.g. 22:00 to 07:00), **only certain TaHoma scenarios** as switches and **alarm zones** can now be chosen on the page. The first two were only possible in the JSON config before
+  - **Hidden devices** are a list of names, for a type with the number of devices it hides
+  - Gateway, token and Somfy account are only in the *Connection* tab
+- **Device list in the *Connection* tab:** a card with an icon for each device and a switch instead of a tick. *Edit* opens the settings of the device
+- Both tabs use the accent colour of your Homebridge theme, also in the dark theme
+
+Technical: `homebridge-ui/public/settings.js`, `options.js` and `dom.js`; the page no longer uses `createForm`. New cases in `test/settings-page.mjs`. The log now calls the entries *Settings for single devices (devicesConfig)*.
+
 ## 3.2.3-beta.4 (2026-12-23)
 
 ### Fixed

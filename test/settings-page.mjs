@@ -1,5 +1,6 @@
-// Helpers of the settings page (homebridge-ui/public/setup.js).
+// Helpers of the settings page (homebridge-ui/public/setup.js and options.js).
 // Usage: node test/settings-page.mjs
+import fs from 'node:fs';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
@@ -7,9 +8,12 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeGatewayError, describeDevices, combineDevices, isGatewayAddress, tokenOf, setToken,
     removeGateway, moveGateway, switchAccess, setAccount,
-    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys, withGatewayPins,
+    newConfigName, addConfiguration, removeAt, configProblems, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys, withGatewayPins,
     deviceReportUrl } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
+
+const { kindChoices, optionsFor, kindOfEntry, setDeviceOption, withDeviceEntries, inheritedOptions, summarizeEntry, entryChoices, parseLowSpeed, toggleZone, numberProblem, addName } =
+    await import(path.join(root, 'homebridge-ui/public/options.js'));
 
 let failed = 0;
 function check(name, fn) {
@@ -134,20 +138,6 @@ check('configurations: add with a unique name, remove (the last one stays)', () 
     assert.deepEqual(removeAt([a, b], 0), [b]);
     assert.deepEqual(removeAt([a], 0), [a], 'the last configuration is kept');
 });
-check('form changes: form fields replaced (cleared ones removed), platform and child bridge kept', () => {
-    const properties = { name: {}, user: {}, pollingPeriod: {}, exclude: {} };
-    const config = { platform: 'Tahoma', name: 'TaHoma', user: '192.0.2.10', pollingPeriod: 10, exclude: ['Garage'], _bridge: { username: '0E:00' } };
-    assert.deepEqual(mergeFormChange(config, { name: 'Home', user: '192.0.2.10', exclude: [] }, properties),
-        { platform: 'Tahoma', _bridge: { username: '0E:00' }, name: 'Home', user: '192.0.2.10', exclude: [] });
-});
-check('form changes: device entries without a name (the empty entry the form adds) are dropped, an empty list removed', () => {
-    const properties = { name: {}, devicesConfig: {} };
-    const blank = { reverse: false, lowSpeed: false, debug: false };
-    assert.deepEqual(mergeFormChange({ platform: 'Tahoma' }, { name: 'TaHoma', devicesConfig: [blank] }, properties),
-        { platform: 'Tahoma', name: 'TaHoma' });
-    assert.deepEqual(mergeFormChange({ platform: 'Tahoma' }, { name: 'TaHoma', devicesConfig: [{ key: ' ' }, { key: 'Flur', lowSpeed: true }] }, properties),
-        { platform: 'Tahoma', name: 'TaHoma', devicesConfig: [{ key: 'Flur', lowSpeed: true }] });
-});
 check('removed keys are sent as undefined, so that the Homebridge UI (which copies over the old configuration) drops them', () => {
     const before = [{ platform: 'Tahoma', name: 'A', devicesConfig: [{ key: 'Flur' }], additionalGateways: [{ gateway: 'x' }] }, { platform: 'Tahoma', name: 'B' }];
     const after = [{ platform: 'Tahoma', name: 'A' }, { platform: 'Tahoma', name: 'B', exclude: ['io'] }];
@@ -173,7 +163,7 @@ check('saving is blocked while a configuration misses required settings', () => 
     assert.match(problems[2], /^Configuration 3: .*token/);
     assert.deepEqual(configProblems([{ name: 'TaHoma', service: 'local' }], 0), [], 'not while it is being connected');
 });
-check('saving is blocked while a device name or type appears twice under Device specific config', () => {
+check('saving is blocked while a device name or type appears twice under Settings for single devices', () => {
     const config = { name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 't',
         devicesConfig: [{ key: 'Flur', lowSpeed: true }, { key: 'Küche' }, { key: ' Flur ', debug: true }, { key: '' }, {}] };
     assert.deepEqual(duplicateDeviceKeys(config), ['Flur']);
@@ -208,4 +198,78 @@ check('device list: a device type without support is counted separately and can 
     assert.equal(url.searchParams.get('type'), 'NewClass > NewWidget (io:NewIOComponent)');
     assert.ok(!decodeURIComponent(url.href).includes('Mein'));
 });
+const DEVICES = [
+    { id: '1', label: 'Kitchen', name: 'Kitchen', uiClass: 'RollerShutter', widget: 'PositionableRollerShutter', protocol: 'io' },
+    { id: '2', label: 'Guest room', name: 'Guest room', uiClass: 'RollerShutter', widget: 'UpDownRollerShutter', protocol: 'rts' },
+    { id: '3', label: 'Garage', name: 'Garage', uiClass: 'GarageDoor', widget: 'PositionableGarageDoor', protocol: 'io' },
+    { id: '4', label: 'Lamp', name: 'Lamp', uiClass: 'Light', widget: 'DimmerLight', protocol: 'io' },
+];
+check('device settings: every option of the settings schema can be changed on the page', () => {
+    const { schema } = JSON.parse(fs.readFileSync(path.join(root, 'config.schema.json'), 'utf8'));
+    const { key: _, ...options } = schema.properties.devicesConfig.items.properties;
+    const offered = new Set(kindChoices().flatMap(({ id }) => {
+        const shown = optionsFor({ key: 'x' }, id, []);
+        return [...shown.main, ...shown.noFeedback, ...shown.all];
+    }));
+    assert.deepEqual([...offered].sort(), Object.keys(options).sort());
+    const page = fs.readFileSync(path.join(root, 'homebridge-ui/public/settings.js'), 'utf8');
+    for (const option of offered) {
+        assert.match(page, new RegExp('^    ' + option + ': \\{ type:', 'm'), option + ' has a field');
+    }
+});
+check('device settings: kind of device from the found device, the type or the options set', () => {
+    assert.equal(kindOfEntry({ key: 'Garage' }, DEVICES), 'door');
+    assert.equal(kindOfEntry({ key: 'Lamp' }, DEVICES), 'other');
+    assert.equal(kindOfEntry({ key: 'UpDownRollerShutter' }, []), 'cover', 'widget contains its class');
+    assert.equal(kindOfEntry({ key: 'PositionableExteriorVenetianBlind' }, []), 'blind', 'the longest match counts');
+    assert.equal(kindOfEntry({ key: 'Shed', cyclic: true }, []), 'door');
+    assert.equal(kindOfEntry({ key: 'Shed', debug: true }, []), undefined);
+    assert.equal(kindOfEntry({ key: 'constructor' }, []), undefined);
+});
+check('device settings: options set for another kind and unknown ones are still listed', () => {
+    const shown = optionsFor({ key: 'Garage', reverse: true, initPosition: 50 }, 'door', DEVICES);
+    assert.deepEqual([shown.extra, shown.unknown], [['reverse'], ['initPosition']]);
+    assert.equal(shown.noFeedbackApplies, false, 'io reports its state');
+    assert.equal(optionsFor({ key: 'RollerShutter' }, 'cover', DEVICES).noFeedbackApplies, true, 'one of them is RTS');
+    assert.equal(optionsFor({ key: 'Shed' }, 'door', DEVICES).noFeedbackApplies, undefined);
+});
+check('device settings: changing an option keeps everything else, the last removed entry removes the setting', () => {
+    const config = { platform: 'Tahoma', _bridge: { username: 'x' }, devicesConfig: [{ key: 'Kitchen', initPosition: 50, reverse: true }] };
+    assert.deepEqual(setDeviceOption(config, 0, 'reverse', false).devicesConfig, [{ key: 'Kitchen', initPosition: 50 }]);
+    assert.deepEqual(setDeviceOption(config, 0, 'movementDuration', 0).devicesConfig[0].movementDuration, 0, '0 is a value');
+    assert.deepEqual(withDeviceEntries(config, []), { platform: 'Tahoma', _bridge: { username: 'x' } });
+    assert.equal(config.devicesConfig[0].reverse, true, 'the original config is not changed');
+});
+check('device settings: an option of the type applies until the device sets its own, off is kept then', () => {
+    const config = { devicesConfig: [{ key: 'RollerShutter', lowSpeed: true, reverse: true }, { key: 'Kitchen' }, { key: 'PositionableRollerShutter', reverse: false }] };
+    const inherited = inheritedOptions(config, { key: 'Kitchen' }, DEVICES);
+    assert.deepEqual(inherited, { lowSpeed: { value: true, from: 'RollerShutter' }, reverse: { value: false, from: 'PositionableRollerShutter' } }, 'the model wins over the class');
+    assert.deepEqual(inheritedOptions(config, { key: 'RollerShutter' }, DEVICES), {});
+    assert.deepEqual(setDeviceOption(config, 1, 'lowSpeed', false).devicesConfig[1], { key: 'Kitchen', lowSpeed: false });
+    assert.equal(summarizeEntry({ key: 'Kitchen', lowSpeed: false }), 'low speed off');
+});
+check('device settings: devices and types to choose from, without the ones that have an entry', () => {
+    const choices = entryChoices({ devicesConfig: [{ key: ' Garage ' }, { key: 'GarageDoor' }] }, DEVICES);
+    assert.deepEqual(choices, { devices: ['Guest room', 'Kitchen', 'Lamp'], types: [{ type: 'RollerShutter', count: 2 }] });
+});
+check('device settings: low speed and alarm zones', () => {
+    assert.deepEqual(parseLowSpeed('6:30-22:00'), { mode: 'times', from: '06:30', to: '22:00' });
+    assert.equal(parseLowSpeed(true).mode, 'always');
+    assert.equal(parseLowSpeed(undefined).mode, 'off');
+    assert.equal(toggleZone('A', 'C', true), 'A,C');
+    assert.equal(toggleZone('C,A', 'B', true), 'A,B,C');
+    assert.equal(toggleZone('A', 'A', false), undefined, 'no zone: default');
+});
+check('numbers: empty uses the default, limits and whole numbers are checked', () => {
+    assert.equal(numberProblem('', { minimum: 1 }), undefined);
+    assert.equal(numberProblem('0', { minimum: 1 }), 'At least 1.');
+    assert.equal(numberProblem('101', { maximum: 100 }), 'At most 100.');
+    assert.equal(numberProblem('1.5', { integer: true }), 'Enter a whole number.');
+    assert.equal(numberProblem('19.5', {}), undefined);
+});
+check('names are added once', () => {
+    assert.deepEqual(addName(['io'], ' io '), ['io']);
+    assert.deepEqual(addName(undefined, ' Garage '), ['Garage']);
+});
+
 process.exit(failed ? 1 : 0);

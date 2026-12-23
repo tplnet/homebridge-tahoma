@@ -1,7 +1,7 @@
 /**
  * Name lists from the configuration (`exclude`, `exposeScenarios`).
  *
- * The settings form expects one name per entry, but entries like `"io", "rts"` (several names separated by commas,
+ * The plugin settings add one name per entry, but entries like `"io", "rts"` (several names separated by commas,
  * with quotes) are easy to type. Each entry is kept as a whole – a device name may contain a comma – and, if it
  * contains commas, also split into its parts. Surrounding quotes and spaces are removed.
  */

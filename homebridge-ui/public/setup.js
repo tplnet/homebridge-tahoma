@@ -75,7 +75,7 @@ export function applyGateway(config, gateway, use = 'ip') {
     return result;
 }
 
-/** Adds a found gateway as an additional gateway (local API); the token has to be entered in the form */
+/** Adds a found gateway as an additional gateway (local API); its token is entered afterwards */
 export function addAdditionalGateway(config, gateway, use = 'ip') {
     if (isUsed(config, gateway)) {
         return config;
@@ -298,7 +298,7 @@ export function excludeNames(config) {
 
 /**
  * The `exclude` entry that hides a device, or undefined. `byName` tells whether it is the device's own name
- * (can be undone by ticking the device again) or a type / protocol that hides several devices.
+ * (can be undone by switching the device on again) or a type / protocol that hides several devices.
  */
 export function hiddenBy(config, device) {
     const names = excludeNames(config);
@@ -335,7 +335,7 @@ export function setDeviceHidden(config, device, hidden) {
 
 /**
  * The configurations to hand to the Homebridge UI. The UI does not replace a configuration but copies the new one over
- * the old one (Object.assign), so a key that was removed (e.g. the last entry of a list taken away in the form, or a
+ * the old one (Object.assign), so a key that was removed (e.g. the last entry of a list taken away on the page, or a
  * configuration further down moving up after one was removed) would stay. Such keys are sent as undefined, which
  * removes them when the UI saves.
  */
@@ -371,31 +371,7 @@ export function removeAt(configs, index) {
     return configs.length > 1 ? configs.filter((_, i) => i !== index) : configs;
 }
 
-/**
- * Applies the content of the settings form to a configuration: the form fields come from the form (a field cleared in
- * the form is removed), fields outside the schema (platform, _bridge with the child bridge) are kept.
- */
-export function mergeFormChange(config, change, properties) {
-    const result = {};
-    for (const [key, value] of Object.entries(config ?? {})) {
-        if (!(key in (properties ?? {}))) {
-            result[key] = value;
-        }
-    }
-    const merged = { ...result, ...change, platform: config?.platform ?? PLATFORM };
-    if (Array.isArray(merged.devicesConfig)) {
-        // the form adds an empty entry to a list it shows: only entries with a device name are kept
-        const entries = merged.devicesConfig.filter((entry) => typeof entry?.key === 'string' && entry.key.trim() !== '');
-        if (entries.length > 0) {
-            merged.devicesConfig = entries;
-        } else {
-            delete merged.devicesConfig;
-        }
-    }
-    return merged;
-}
-
-/** Device names or types that appear in more than one entry of *Device specific config* (only one of them would apply) */
+/** Device names or types that appear in more than one entry of `devicesConfig` (only one of them would apply) */
 export function duplicateDeviceKeys(config) {
     const seen = new Set();
     const duplicates = new Set();
@@ -409,8 +385,7 @@ export function duplicateDeviceKeys(config) {
 }
 
 /**
- * Problems that prevent saving, one text per configuration (the form drawn by this page is not checked by the
- * Homebridge UI itself): missing name, gateway / account or token / password, additional gateway without token.
+ * Problems that prevent saving, one text per configuration (the Homebridge UI itself does not check a custom page): missing name, gateway / account or token / password, additional gateway without token.
  * `inProgress`: index of a configuration being connected in the Connection tab, what is still missing there is not a problem yet.
  */
 export function configProblems(configs, inProgress = -1) {
@@ -425,7 +400,7 @@ export function configProblems(configs, inProgress = -1) {
             problems.push((name ?? 'Configuration ' + (index + 1)) + ': ' + missing);
         }
         for (const key of duplicateDeviceKeys(config)) {
-            problems.push((name ?? 'Configuration ' + (index + 1)) + ': "' + key + '" appears more than once under Device specific config – combine the entries into one.');
+            problems.push((name ?? 'Configuration ' + (index + 1)) + ': "' + key + '" appears more than once under Settings for single devices – combine the entries into one.');
         }
         return problems;
     });

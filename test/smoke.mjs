@@ -93,7 +93,7 @@ try {
     await waitFor(() => gatewayLog, /listening/, 'mock gateway');
     await waitFor(() => hbLog, /Configure device Licht/, 'device discovery');
     await waitFor(() => hbLog, /Configure device B.ro kl/, 'device discovery');
-    await waitFor(() => hbLog, /Device specific config: "Garden light" appears more than once/, 'warning about a name given twice');
+    await waitFor(() => hbLog, /Settings for single devices \(devicesConfig\): "Garden light" appears more than once/, 'warning about a name given twice');
 
     // Find the On characteristic of "Licht" and switch it on through HAP
     const headers = { 'Authorization': PIN, 'Content-Type': 'application/json' };
