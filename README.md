@@ -135,8 +135,8 @@ The most important options are `service`, `user` and `password`. All other optio
 ## Several gateways and homes
 
 - **Several gateways in one installation (TaHoma 2.8, local API):** since the TaHoma update 2.8 an installation can use up to three gateways, e.g. to close radio gaps in a large house. Add the further gateways under *Additional gateways* in the plugin settings – all devices then appear in one bridge. If one gateway does not answer, its devices are kept and the others keep working. With the Somfy cloud nothing is needed: your account already includes all gateways.
-- **A second home, e.g. a holiday home:** add a second configuration in the plugin settings (*add a configuration* above the tabs) – for example the local API at home and the Somfy cloud with the holiday home's own Somfy account. Run it as its own child bridge and add that bridge to the other home in the Home app.
-- The **Connection** tab of the plugin settings finds the gateways in your network, tests every gateway of a configuration and lets you tick which devices appear in Apple Home.
+- **A second home, e.g. a holiday home:** add a second configuration in the plugin settings (*Add a second home* in the *Connection* tab) – for example the local API at home and the Somfy cloud with the holiday home's own Somfy account. Run it as its own child bridge and add that bridge to the other home in the Home app.
+- The **Connection** tab of the plugin settings guides you through connecting your gateways, shows whether the connection works and lets you tick which devices appear in Apple Home.
 
 Details: [Several gateways or accounts](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/configuration.md#several-gateways-or-accounts).
 
@@ -152,7 +152,7 @@ The local API talks directly to your gateway in your home network: no cloud acco
 4. Accept the terms and **generate a token**. Copy it right away – it is only shown once.
 5. Configure the plugin with `"service": "local"`, the PIN as `user` and the token as `password`.
 
-In the Homebridge UI, the tab **Connection** of the plugin settings finds the gateways in your network and tests the connection with your token before you save.
+In the Homebridge UI, the tab **Connection** of the plugin settings guides you through these steps: it finds the gateways in your network and checks your token as soon as you paste it.
 
 The gateway is found in your network by its PIN (mDNS). If Homebridge runs in another network or VLAN, use the gateway's IP address as `user` (preferably with a fixed DHCP lease).
 
@@ -202,7 +202,7 @@ Network connections depend on the selected `service`:
 
 The addresses are fixed in the code ([`src/overkiz/CloudApiClient.ts`](https://github.com/tplnet/homebridge-tahoma/blob/main/src/overkiz/CloudApiClient.ts)); all requests go to the Overkiz end-user API under `/enduser-mobile-web/`. The certificate of the local gateway is checked against the Overkiz root CA, which is built into the plugin – it is not downloaded.
 
-The **Connection** tab of the plugin settings uses the same connections, only when you click *Search* or *Test connection*.
+The **Connection** tab of the plugin settings uses the same connections. Local API: it searches your network after you confirmed that Developer Mode is switched on, checks a token when you enter it, and tests a configured gateway when you open the settings. Somfy cloud: only when you click *Test login*.
 
 What is stored or sent:
 

@@ -10,6 +10,9 @@ const SERVICE_LABELS = {
     somfy_north_america: 'Somfy cloud (North America)',
 };
 
+/** Somfy cloud services, in the order of the region selection */
+export const CLOUD_SERVICES = Object.keys(SERVICE_LABELS).filter((service) => service !== 'local');
+
 export function serviceOf(config) {
     return String(config?.service ?? 'somfy_europe').toLowerCase();
 }
@@ -18,7 +21,7 @@ export function serviceLabel(config) {
     return SERVICE_LABELS[serviceOf(config)] ?? serviceOf(config);
 }
 
-/** Name of a configuration in the selection (only shown with several configurations from the JSON editor) */
+/** Name of a configuration in the selection (only shown with several configurations) */
 export function configLabel(config, index) {
     const name = typeof config?.name === 'string' && config.name.trim() !== '' ? config.name.trim() : 'Configuration ' + (index + 1);
     return name + ' – ' + serviceLabel(config);
@@ -27,6 +30,8 @@ export function configLabel(config, index) {
 const additionalOf = (config) => (Array.isArray(config?.additionalGateways) ? config.additionalGateways : [])
     .filter((entry) => typeof entry?.gateway === 'string' && entry.gateway.trim() !== '');
 
+const pinOf = (value) => String(value ?? '').trim() || undefined;
+
 /** The gateways of a configuration: the first one and, with the local API, the additional ones */
 export function gatewaysOf(config) {
     const first = config?.user ?? config?.gateway ?? '';
@@ -34,8 +39,9 @@ export function gatewaysOf(config) {
         return [{ role: 'cloud', address: first, label: 'Somfy cloud' }];
     }
     return [
-        { role: 'first', address: first, label: 'Gateway ' + first },
-        ...additionalOf(config).map((entry) => ({ role: 'additional', address: entry.gateway.trim(), label: 'Gateway ' + entry.gateway.trim() })),
+        { role: 'first', address: String(first).trim(), label: 'Gateway ' + String(first).trim(), pin: pinOf(config.gatewayPin) },
+        ...additionalOf(config).map((entry) => ({ role: 'additional', address: entry.gateway.trim(), label: 'Gateway ' + entry.gateway.trim(),
+            pin: pinOf(entry.pin) })),
     ];
 }
 
@@ -54,6 +60,10 @@ const PIN = /^\d{4}-\d{4}-\d{4}$/;
 export function applyGateway(config, gateway, use = 'ip') {
     const result = { ...config, service: 'local', user: use === 'pin' ? gateway.pin : gateway.ip };
     delete result.gateway;
+    if (result.password === undefined && result.token !== undefined) {
+        result.password = result.token;
+    }
+    delete result.token;
     if (use === 'pin' || !gateway.pin) {
         delete result.gatewayPin;
     } else {
@@ -71,6 +81,116 @@ export function addAdditionalGateway(config, gateway, use = 'ip') {
     const entry = use === 'pin' || !gateway.pin ? { gateway: use === 'pin' ? gateway.pin : gateway.ip, token: '' }
         : { gateway: gateway.ip, token: '', pin: gateway.pin };
     return { ...config, service: 'local', additionalGateways: [...entries, entry] };
+}
+
+/** True for the PIN or the IPv4 address of a gateway */
+export function isGatewayAddress(value) {
+    return PIN.test(value) || (IPV4.test(value) && value.split('.').every((part) => Number(part) <= 255));
+}
+
+const isFirst = (config, address) => String(config?.user ?? config?.gateway ?? '').trim() === address;
+
+/** Token of a gateway of the configuration ('' if there is none) */
+export function tokenOf(config, address) {
+    const token = isFirst(config, address) ? config.password ?? config.token
+        : additionalOf(config).find((entry) => entry.gateway.trim() === address)?.token;
+    return String(token ?? '').trim();
+}
+
+/** Sets the token of a gateway of the configuration */
+export function setToken(config, address, token) {
+    if (isFirst(config, address)) {
+        const result = { ...config, password: token };
+        delete result.token;
+        return result;
+    }
+    return { ...config, additionalGateways: additionalOf(config).map((entry) => entry.gateway.trim() === address ? { ...entry, token } : entry) };
+}
+
+/** Removes a gateway; if it was the first one, the next one takes its place (the devices keep their IDs) */
+export function removeGateway(config, address) {
+    const result = { ...config };
+    let rest = additionalOf(config);
+    if (isFirst(config, address)) {
+        for (const key of ['user', 'password', 'gateway', 'token', 'gatewayPin']) {
+            delete result[key];
+        }
+        const [next, ...others] = rest;
+        rest = others;
+        if (next) {
+            result.user = next.gateway.trim();
+            result.password = next.token ?? '';
+            if (pinOf(next.pin)) {
+                result.gatewayPin = next.pin;
+            }
+        }
+    } else {
+        rest = rest.filter((entry) => entry.gateway.trim() !== address);
+    }
+    if (rest.length > 0) {
+        result.additionalGateways = rest;
+    } else {
+        delete result.additionalGateways;
+    }
+    return result;
+}
+
+/** Changes the IP address of a gateway of the configuration (e.g. a new one from the router) */
+export function moveGateway(config, address, ip) {
+    if (isFirst(config, address)) {
+        const result = { ...config, user: ip };
+        delete result.gateway;
+        return result;
+    }
+    return { ...config, additionalGateways: additionalOf(config).map((entry) => entry.gateway.trim() === address ? { ...entry, gateway: ip } : entry) };
+}
+
+const ACCESS_KEYS = ['service', 'user', 'password', 'gateway', 'token', 'gatewayPin', 'additionalGateways', 'pollingPeriod', 'refreshPeriod'];
+
+/**
+ * Switches between local API ('local') and Somfy cloud ('cloud'). The settings that only fit one of them (credentials,
+ * update intervals) are taken out and remembered, so that switching back restores them.
+ */
+export function switchAccess(config, access, remembered = {}) {
+    const from = serviceOf(config) === 'local' ? 'local' : 'cloud';
+    if (from === access) {
+        return { config, remembered };
+    }
+    const kept = {};
+    const result = { ...config };
+    for (const key of ACCESS_KEYS) {
+        if (key in result) {
+            kept[key] = result[key];
+            delete result[key];
+        }
+    }
+    return {
+        config: { ...result, service: access === 'local' ? 'local' : 'somfy_europe', ...remembered[access] },
+        remembered: { ...remembered, [from]: kept },
+    };
+}
+
+/** Sets region, e-mail address or password of the Somfy account (the names `user` / `password` replace their aliases) */
+export function setAccount(config, values) {
+    const result = { ...config, ...values };
+    if (values.user !== undefined) {
+        delete result.gateway;
+    }
+    if (values.password !== undefined) {
+        delete result.token;
+    }
+    return result;
+}
+
+/** Devices of all tested gateways; a device reported by several gateways counts once */
+export function combineDevices(results) {
+    const devices = new Map();
+    for (const device of results.flatMap((result) => result?.ok ? result.devices ?? [] : [])) {
+        if (!devices.has(device.id)) {
+            devices.set(device.id, device);
+        }
+    }
+    return [...devices.values()];
 }
 
 /**
@@ -115,14 +235,14 @@ export function missingSettings(config) {
     const password = config?.password ?? config?.token;
     if (serviceOf(config) === 'local') {
         if (!user) {
-            return 'Enter the gateway PIN or IP address (or search for gateways below).';
+            return 'Enter the gateway PIN or IP address, or search for the gateway in the Connection tab.';
         }
         if (!password) {
             return 'Enter the token from the TaHoma app (Developer Mode).';
         }
         const withoutToken = additionalOf(config).find((entry) => !String(entry.token ?? '').trim());
         if (withoutToken) {
-            return 'Enter the token of the additional gateway ' + withoutToken.gateway.trim() + ' in the settings.';
+            return 'Enter the token of the additional gateway ' + withoutToken.gateway.trim() + '.';
         }
     } else if (!user || !password) {
         return 'Enter the e-mail address and password of your Somfy account.';
@@ -130,27 +250,29 @@ export function missingSettings(config) {
     return undefined;
 }
 
-/** Text of the test result of one gateway */
-export function describeResult(result) {
-    if (!result?.ok) {
-        return { kind: 'danger', text: result?.message ?? 'Unknown error' };
+/** Error of a gateway test in plain words; other messages of the plugin are readable as they are */
+export function describeGatewayError(message) {
+    const text = String(message ?? 'Unknown error');
+    if (/\b401\b/.test(text)) {
+        return 'The gateway does not accept this token. Create a new one in the TaHoma app and copy all of it. Each gateway needs its own token.';
     }
-    const devices = result.devices ? ' – ' + result.devices.length + ' devices' : '';
-    return { kind: 'success', text: result.message + devices };
+    return text;
 }
 
-/** Summary of a test of all gateways; the devices hidden in the configuration are not counted */
-export function describeInstallation(check, config) {
-    const failed = (check?.gateways ?? []).filter((gateway) => !gateway.ok).length;
-    if (failed > 0) {
-        return { kind: 'danger', title: failed === 1 ? 'One gateway failed' : failed + ' gateways failed' };
-    }
-    if (!check?.devices) {
-        return { kind: 'success', title: 'Connection works' };
-    }
-    const shown = check.devices.filter((device) => !hiddenBy(config, device)).length;
-    const hidden = check.devices.length - shown;
-    return { kind: 'success', title: 'Connection works – ' + shown + ' devices will appear in Apple Home' + (hidden ? ', ' + hidden + ' hidden' : '') };
+/** Summary of the device list; hidden and not supported devices are counted separately */
+export function describeDevices(devices, config) {
+    const visible = devices.filter((device) => !hiddenBy(config, device));
+    const hidden = devices.length - visible.length;
+    const unsupported = visible.filter((device) => device.supported === false).length;
+    const shown = visible.length - unsupported;
+    return shown + (shown === 1 ? ' device appears' : ' devices appear') + ' in Apple Home' + (hidden ? ', ' + hidden + ' hidden' : '')
+        + (unsupported ? ', ' + unsupported + ' not supported yet' : '');
+}
+
+/** Link to the device report on GitHub with the device type filled in (no names, no gateway PIN) */
+export function deviceReportUrl(device) {
+    return 'https://github.com/tplnet/homebridge-tahoma/issues/new?template=2_device_report.yml&type='
+        + encodeURIComponent(device.uiClass + ' > ' + device.widget + ' (' + device.controllableName + ')');
 }
 
 const QUOTES = /^["'\u201C\u201D\u201E\u2018\u2019\u201A]+|["'\u201C\u201D\u201E\u2018\u2019\u201A]+$/g;
@@ -283,8 +405,9 @@ export function duplicateDeviceKeys(config) {
 /**
  * Problems that prevent saving, one text per configuration (the form drawn by this page is not checked by the
  * Homebridge UI itself): missing name, gateway / account or token / password, additional gateway without token.
+ * `inProgress`: index of a configuration being connected in the Connection tab, what is still missing there is not a problem yet.
  */
-export function configProblems(configs) {
+export function configProblems(configs, inProgress = -1) {
     return configs.flatMap((config, index) => {
         const name = typeof config?.name === 'string' && config.name.trim() !== '' ? config.name.trim() : undefined;
         const problems = [];
@@ -292,8 +415,8 @@ export function configProblems(configs) {
             problems.push('Configuration ' + (index + 1) + ': enter a name.');
         }
         const missing = missingSettings(config);
-        if (missing) {
-            problems.push((name ?? 'Configuration ' + (index + 1)) + ': ' + missing.replace(' (or search for gateways below)', ''));
+        if (missing && index !== inProgress) {
+            problems.push((name ?? 'Configuration ' + (index + 1)) + ': ' + missing);
         }
         for (const key of duplicateDeviceKeys(config)) {
             problems.push((name ?? 'Configuration ' + (index + 1)) + ': "' + key + '" appears more than once under Device specific config – combine the entries into one.');

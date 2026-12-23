@@ -8,6 +8,7 @@ import Device from './overkiz/models/Device.js';
 import { discoverGateways, FoundGateway } from './overkiz/Mdns.js';
 import { DEFAULT_EXCLUDE } from './defaultExclude.js';
 import { hapName } from './hapName.js';
+import { hasMapper } from './mapperFiles.js';
 import { reveal } from './secret.js';
 
 export interface SetupConfig {
@@ -30,6 +31,8 @@ export interface DeviceSummary {
     uiClass: string;
     widget: string;
     protocol: string;
+    /** false: the plugin does not know this device type yet, it has no function in Apple Home */
+    supported: boolean;
 }
 
 export interface CheckResult {
@@ -67,6 +70,7 @@ export function summarizeDevices(data: unknown[]): DeviceSummary[] {
             uiClass: device.definition?.uiClass ?? '',
             widget: device.definition?.widgetName ?? '',
             protocol: device.protocol,
+            supported: hasMapper(device.definition?.uiClass ?? '', device.definition?.widgetName ?? '', device.uniqueName),
         }));
 }
 

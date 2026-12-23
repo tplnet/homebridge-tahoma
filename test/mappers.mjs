@@ -13,6 +13,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = (p) => import(path.join(root, 'dist', p));
 const { Platform } = await dist('Platform.js');
 const { loadMapper } = await dist('mapperLoader.js');
+const { hasMapper } = await dist('mapperFiles.js');
 const { default: Mapper } = await dist('Mapper.js');
 const { default: Device } = await dist('overkiz/models/Device.js');
 
@@ -74,6 +75,14 @@ await check('mapper: widget with own mapper is preferred', async () => {
 });
 await check('mapper: unknown class gets the generic mapper', async () => {
     assert.equal(await loadMapper('SomeFutureClass', 'SomeFutureWidget', 'X'), Mapper);
+});
+
+await check('mapper: the settings page marks exactly the types without a mapper as not supported', async () => {
+    for (const args of [['RollerShutter', 'PositionableRollerShutter', 'X'], ['Awning', 'PositionableHorizontalAwningUno', 'X'],
+        ['Generic', 'RTSGeneric', 'X'], ['Generic', 'SomeFutureWidget', 'X'], ['SomeFutureClass', 'SomeFutureWidget', 'X']]) {
+        assert.equal(hasMapper(...args), await loadMapper(...args) !== Mapper, args.join(' > '));
+    }
+    assert.equal(hasMapper('..', 'Mapper', 'X'), false);
 });
 
 // Commands per device type

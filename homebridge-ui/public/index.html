@@ -1,112 +1,78 @@
 <style>
-  #tahoma-setup .table td,
-  #tahoma-setup .table th {
-    vertical-align: middle;
+  /* the Homebridge UI has no matching greys, greens and reds for its dark theme */
+  body { --tahoma-ok: #146c43; --tahoma-bad: #b02a37; }
+  body.dark-mode { --tahoma-ok: #5fcf9a; --tahoma-bad: #f1808a; }
+  #tahoma-connection .text-muted, #tahoma-configs .text-muted { color: inherit !important; opacity: 0.75; }
+  #tahoma-connection .text-success { color: var(--tahoma-ok) !important; }
+  #tahoma-connection .text-danger { color: var(--tahoma-bad) !important; }
+  body.dark-mode #tahoma-connection a, body.dark-mode #tahoma-connection .btn-link { color: #8ab4ff; }
+  #tahoma-connection h1 { margin: 0; }
+  #tahoma-connection section { padding: 1.1rem 0; border-top: 1px solid var(--bs-border-color, rgba(128, 128, 128, 0.35)); }
+  #tahoma-connection .path { display: grid; grid-template-columns: auto 1fr auto 1fr auto; align-items: start; margin: 1.5rem 0; }
+  #tahoma-connection .node { width: 92px; text-align: center; font-size: 0.875rem; }
+  #tahoma-connection .node span { display: block; }
+  #tahoma-connection .node svg {
+    display: block; width: 56px; height: 56px; margin: 0 auto 6px; padding: 12px; border: 2px solid rgba(128, 128, 128, 0.45);
+    border-radius: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
   }
-  #tahoma-setup .sub {
-    display: block;
-    font-size: 0.8em;
-    opacity: 0.7;
+  #tahoma-connection .node.on svg { border-color: var(--tahoma-ok); color: var(--tahoma-ok); }
+  #tahoma-connection .wire { position: relative; height: 4px; margin-top: 26px; border-radius: 2px; background: rgba(128, 128, 128, 0.45); overflow: hidden; }
+  #tahoma-connection .wire i { position: absolute; inset: 0; }
+  #tahoma-connection .wire.on i { background: var(--tahoma-ok); }
+  #tahoma-connection .wire.failed i { background: var(--tahoma-bad); }
+  #tahoma-connection .wire.busy i { width: 35%; background: var(--bs-primary, #0d6efd); animation: tahoma-busy 1.1s linear infinite; }
+  @keyframes tahoma-busy { from { left: -35%; } to { left: 100%; } }
+  @media (prefers-reduced-motion: reduce) { #tahoma-connection .wire.busy i { width: 100%; animation: none; } }
+  #tahoma-connection .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  #tahoma-connection .choice {
+    padding: 14px 16px; border: 2px solid rgba(128, 128, 128, 0.45); border-radius: 10px; background: none; color: inherit; text-align: left;
   }
+  #tahoma-connection .choice span { display: block; }
+  #tahoma-connection .choice[aria-pressed="true"] { border-color: var(--bs-primary, #0d6efd); }
+  #tahoma-connection .line { display: flex; gap: 12px; align-items: center; min-height: 44px; padding: 6px 0; }
+  #tahoma-connection .line > label { margin: 0; }
+  #tahoma-connection .line .form-check-input { position: static; flex: none; margin: 0; }
+  #tahoma-connection .device + .device, #tahoma-connection .used + .used { border-top: 1px solid var(--bs-border-color, rgba(128, 128, 128, 0.35)); }
+  #tahoma-connection .used { padding: 10px 0; }
+  #tahoma-connection .kind { margin-left: auto; text-align: right; }
+  #tahoma-connection .sub { display: block; font-size: 0.875em; }
 </style>
 
-<div id="tahoma-configs" class="mb-3">
-  <div id="tahoma-configs-many" class="d-none">
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      <label for="tahoma-config-select" class="form-label mb-0"><strong>Configuration</strong></label>
-      <select id="tahoma-config-select" class="form-select form-select-sm w-auto"></select>
-      <button id="tahoma-config-add" type="button" class="btn btn-sm btn-outline-secondary">Add configuration</button>
-      <button id="tahoma-config-remove" type="button" class="btn btn-sm btn-outline-danger">Remove this configuration</button>
+<div id="tahoma-configs" class="mb-3 d-none">
+  <div class="d-flex flex-wrap align-items-end gap-2">
+    <div>
+      <label for="tahoma-config-select" class="form-label mb-1">Home</label>
+      <select id="tahoma-config-select" class="form-select form-select-sm"></select>
     </div>
-    <p class="small text-muted mt-1 mb-0">
-      The settings form and the Connection tab show the selected configuration. Run each configuration as its own child
-      bridge (Homebridge UI: plugin menu ⋮ → bridge settings), so that Homebridge loads both.
-    </p>
+    <div>
+      <label for="tahoma-config-name" class="form-label mb-1">Name</label>
+      <input id="tahoma-config-name" type="text" class="form-control form-control-sm" maxlength="60" autocomplete="off">
+    </div>
+    <button id="tahoma-config-add" type="button" class="btn btn-sm btn-outline-primary">Add a home</button>
+    <button id="tahoma-config-remove" type="button" class="btn btn-sm btn-outline-danger">Remove this home</button>
   </div>
-  <div id="tahoma-configs-one" class="small text-muted">
-    Several gateways of one installation go into <em>Additional gateways</em>. Only for a second home (e.g. a holiday home via the Somfy cloud) or a separate Somfy account:
-    <button id="tahoma-config-add-first" type="button" class="btn btn-link btn-sm p-0 align-baseline">add a configuration</button>.
-  </div>
+  <p class="small text-muted mt-1 mb-0">
+    Both tabs show the selected home. Run each home as its own child bridge (Homebridge UI: plugin menu ⋮ → bridge settings),
+    then add that bridge to the matching home in the Home app.
+  </p>
 </div>
 
 <div id="tahoma-problems" class="alert alert-warning small d-none" role="alert"></div>
 
 <ul class="nav nav-tabs mb-3" role="tablist">
   <li class="nav-item" role="presentation">
-    <button id="tahoma-tab-settings" class="nav-link active" type="button" role="tab">Settings</button>
+    <button id="tahoma-tab-connection" class="nav-link active" type="button" role="tab">Connection</button>
   </li>
   <li class="nav-item" role="presentation">
-    <button id="tahoma-tab-setup" class="nav-link" type="button" role="tab">Connection</button>
+    <button id="tahoma-tab-settings" class="nav-link" type="button" role="tab">Settings</button>
   </li>
 </ul>
 
-<div id="tahoma-setup" class="d-none">
-  <div class="card mb-3">
-    <div class="card-body">
-      <p class="mb-2"><strong>Access:</strong> <span id="tahoma-service"></span></p>
-      <div class="table-responsive mb-2">
-        <table class="table table-sm mb-0">
-          <thead><tr><th id="tahoma-gateway-col">Gateway</th><th>Result</th></tr></thead>
-          <tbody id="tahoma-gateway-status"></tbody>
-        </table>
-      </div>
-      <p id="tahoma-missing" class="small text-muted d-none"></p>
-      <button id="tahoma-test" type="button" class="btn btn-primary">Test connection</button>
-      <span id="tahoma-testing" class="text-muted small ms-2 d-none">
-        <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Testing …
-      </span>
-      <div id="tahoma-result" class="alert mt-3 mb-0 d-none" role="alert"></div>
-      <details id="tahoma-devices" class="mt-2 d-none" open>
-        <summary class="small">Devices – choose which appear in Apple Home</summary>
-        <p class="small text-warning mt-2 mb-1">
-          Unticking a device hides it: after saving and restarting, it is removed from Apple Home together with its room,
-          scenes and automations. Ticking it again adds it back as a new accessory.
-        </p>
-        <div class="table-responsive">
-          <table class="table table-sm mb-0">
-            <thead><tr><th>Apple Home</th><th>Name</th><th>Type</th><th>Protocol</th></tr></thead>
-            <tbody id="tahoma-device-rows"></tbody>
-          </table>
-        </div>
-      </details>
-      <p class="small text-muted mt-3 mb-0">
-        The test uses the settings as they are in the form, also before saving. With the Somfy cloud it logs in once and
-        out again; after a rejected login the test pauses for a minute, so that your account is not locked.
-      </p>
-    </div>
-  </div>
-
-  <div class="card mb-3">
-    <div class="card-body">
-      <div class="d-flex align-items-center mb-2">
-        <strong class="me-auto">TaHoma gateways in your network</strong>
-        <span id="tahoma-searching" class="text-muted small me-2 d-none">
-          <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Searching …
-        </span>
-        <button id="tahoma-search" type="button" class="btn btn-sm btn-outline-primary">Search</button>
-      </div>
-      <p class="small text-muted">
-        Finds gateways with Developer Mode enabled (TaHoma app: tap the gateway PIN 7 times). Use one as the gateway of
-        this configuration, or add it as a further gateway of the same installation (TaHoma 2.8: up to three). The IP
-        address is recommended – reserve it in your router so that it does not change.
-      </p>
-      <div id="tahoma-search-error" class="alert alert-warning small d-none" role="alert"></div>
-      <div class="table-responsive">
-        <table class="table table-sm mb-0">
-          <thead><tr><th>Gateway PIN</th><th>IP address</th><th></th></tr></thead>
-          <tbody id="tahoma-found-rows"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
+<div id="tahoma-connection"></div>
 
 <script type="module">
-  import {
-    PLATFORM, DEFAULT_NAME, serviceOf, serviceLabel, configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway,
-    missingSettings, describeResult, describeInstallation, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy,
-    setDeviceHidden, withRemovedKeys, withGatewayPins,
-  } from './setup.js';
+  import { PLATFORM, DEFAULT_NAME, configLabel, addConfiguration, removeAt, mergeFormChange, configProblems, withRemovedKeys } from './setup.js';
+  import { createConnectionPage } from './connection.js';
 
   const $ = (id) => document.getElementById(id);
   // Password and tokens are saved encrypted ("enc:v1:…", see src/secret.ts): readable on this page, encrypted
@@ -121,6 +87,7 @@
   let pluginConfig = await reveal(await homebridge.getPluginConfig());
   // what the Homebridge UI holds: keys removed since then are sent as undefined (see withRemovedKeys)
   let uiConfig = pluginConfig;
+  let savedConfig = JSON.stringify(pluginConfig);
   let sending = Promise.resolve();
 
   /** Hands the configurations to the Homebridge UI (saved with its Save button), one after the other */
@@ -143,32 +110,45 @@
   // configurations can be edited (the built-in form of the Homebridge UI only exists for singular plugins)
   const configSchema = await homebridge.getPluginConfigSchema();
   const schemaProperties = configSchema?.schema?.properties ?? {};
+  // one key per configuration: identifies its state in the Connection tab while the page is open
+  let keys = pluginConfig.map(() => ({}));
   let selected = 0;
   let form;
-  let settingsShown = true;
+  let settingsShown = false;
   let removeArmed;
-  let found = [];
-  let searched = false;
-  let lastCheck;
+  let renaming;
 
   if (pluginConfig.length === 0) {
-    // not configured yet: start with the defaults, like the schema form does
+    // not configured yet
     pluginConfig = [{ platform: PLATFORM, name: DEFAULT_NAME, service: 'local' }];
+    keys = [{ isNew: true }];
     await sendConfig();
   }
 
   const current = () => pluginConfig[selected] ?? pluginConfig[0];
+
+  /** Replaces one configuration and hands the change to the Homebridge UI */
+  async function updateAt(index, config) {
+    pluginConfig = pluginConfig.map((entry, i) => i === index ? config : entry);
+    renderConfigs();
+    await sendConfig();
+  }
+
+  const connection = createConnectionPage($('tahoma-connection'), {
+    config: current,
+    update: (config) => updateAt(selected, config),
+    request: (path, body) => homebridge.request(path, body),
+    homes: () => pluginConfig.length,
+    unsaved: () => JSON.stringify(pluginConfig) !== savedConfig,
+    addHome,
+  });
 
   /** Draws a fresh form for the selected configuration (a new form never takes over values of another one) */
   function showForm() {
     form?.end();
     form = homebridge.createForm(configSchema, structuredClone(current()));
     const index = selected;
-    form.onChange(async (change) => {
-      pluginConfig = pluginConfig.map((config, i) => i === index ? mergeFormChange(config, change, schemaProperties) : config);
-      await sendConfig();
-      renderConfigs();
-    });
+    form.onChange((change) => updateAt(index, mergeFormChange(pluginConfig[index], change, schemaProperties)));
   }
 
   function hideForm() {
@@ -176,54 +156,23 @@
     form = undefined;
   }
 
-  function showTab(tab) {
-    const setup = tab === 'setup';
-    settingsShown = !setup;
-    $('tahoma-tab-settings').classList.toggle('active', !setup);
-    $('tahoma-tab-setup').classList.toggle('active', setup);
-    $('tahoma-setup').classList.toggle('d-none', !setup);
-    if (setup) {
-      hideForm();
-      render();
-    } else {
+  /** Shows the selected configuration in the selected tab */
+  function render() {
+    renderConfigs();
+    $('tahoma-tab-settings').classList.toggle('active', settingsShown);
+    $('tahoma-tab-connection').classList.toggle('active', !settingsShown);
+    $('tahoma-connection').classList.toggle('d-none', settingsShown);
+    if (settingsShown) {
       showForm();
+    } else {
+      hideForm();
+      connection.show(keys[selected], keys[selected].isNew);
     }
-  }
-
-  function cell(text, sub, className) {
-    const td = document.createElement('td');
-    td.textContent = text ?? '';
-    if (className) {
-      td.className = className;
-    }
-    if (sub) {
-      const span = document.createElement('span');
-      span.className = 'sub';
-      span.textContent = sub;
-      td.append(span);
-    }
-    return td;
-  }
-
-  function button(label, style, onClick, disabled = false) {
-    const element = document.createElement('button');
-    element.type = 'button';
-    element.className = 'btn btn-sm ms-1 mb-1 ' + style;
-    element.textContent = label;
-    element.disabled = disabled;
-    element.addEventListener('click', onClick);
-    return element;
-  }
-
-  function resetResult() {
-    lastCheck = undefined;
-    $('tahoma-result').classList.add('d-none');
-    $('tahoma-devices').classList.add('d-none');
   }
 
   /** Saving is only possible when every configuration has its required settings */
   function checkProblems() {
-    const problems = configProblems(pluginConfig);
+    const problems = configProblems(pluginConfig, settingsShown ? -1 : selected);
     const box = $('tahoma-problems');
     box.replaceChildren(...problems.map((problem) => {
       const div = document.createElement('div');
@@ -231,7 +180,7 @@
       return div;
     }));
     box.classList.toggle('d-none', problems.length === 0);
-    if (problems.length > 0) {
+    if (configProblems(pluginConfig).length > 0) {
       homebridge.disableSaveButton();
     } else {
       homebridge.enableSaveButton();
@@ -239,13 +188,8 @@
   }
 
   function renderConfigs() {
-    if (selected >= pluginConfig.length) {
-      selected = 0;
-    }
     checkProblems();
-    const many = pluginConfig.length > 1;
-    $('tahoma-configs-many').classList.toggle('d-none', !many);
-    $('tahoma-configs-one').classList.toggle('d-none', many);
+    $('tahoma-configs').classList.toggle('d-none', pluginConfig.length < 2);
     $('tahoma-config-select').replaceChildren(...pluginConfig.map((config, index) => {
       const option = document.createElement('option');
       option.value = String(index);
@@ -253,202 +197,75 @@
       option.selected = index === selected;
       return option;
     }));
+    if (document.activeElement !== $('tahoma-config-name')) {
+      $('tahoma-config-name').value = current().name ?? '';
+    }
   }
 
-  /** Saves a new list of configurations and shows the selected one */
-  async function setConfigs(configs, newSelected, message) {
-    pluginConfig = configs;
-    selected = newSelected;
+  function disarmRemove() {
+    clearTimeout(removeArmed);
+    removeArmed = undefined;
+    $('tahoma-config-remove').textContent = 'Remove this home';
+  }
+
+  async function addHome() {
+    pluginConfig = addConfiguration(pluginConfig);
+    keys = [...keys, { isNew: true }];
+    selected = pluginConfig.length - 1;
+    settingsShown = false;
+    disarmRemove();
+    render();
     await sendConfig();
-    resetResult();
-    if (settingsShown) {
-      showForm();
-    }
-    if (message) {
-      homebridge.toast.info(message);
-    }
-    render();
-  }
-
-  function render() {
-    renderConfigs();
-    const config = current();
-    const local = serviceOf(config) === 'local';
-    $('tahoma-service').textContent = serviceLabel(config);
-    $('tahoma-gateway-col').textContent = local ? 'Gateway' : 'Somfy account';
-
-    // gateways of the configuration with the result of the last test
-    $('tahoma-gateway-status').replaceChildren(...gatewaysOf(config).map((gateway, index) => {
-      const tr = document.createElement('tr');
-      const role = gateway.role === 'first' ? 'first gateway' : gateway.role === 'additional' ? 'additional gateway' : '';
-      tr.append(cell(gateway.address || '–', role));
-      const result = lastCheck?.gateways?.[index];
-      if (result) {
-        const text = describeResult(result);
-        tr.append(cell(text.text, undefined, 'small text-' + text.kind));
-      } else {
-        tr.append(cell(''));
-      }
-      return tr;
-    }));
-    const missing = missingSettings(config);
-    $('tahoma-missing').textContent = missing ?? '';
-    $('tahoma-missing').classList.toggle('d-none', !missing);
-    $('tahoma-test').disabled = Boolean(missing);
-
-    // gateways found in the network
-    const rows = $('tahoma-found-rows');
-    rows.replaceChildren();
-    if (found.length === 0) {
-      const tr = document.createElement('tr');
-      const td = cell(searched ? 'No gateway found. Check that Developer Mode is enabled and that Homebridge is in the same network – or enter the IP address in the settings.' : '');
-      td.colSpan = 3;
-      td.className = 'text-muted small';
-      tr.append(td);
-      rows.append(tr);
-    }
-    for (const gateway of found) {
-      const tr = document.createElement('tr');
-      const used = isUsed(config, gateway);
-      tr.append(cell(gateway.pin), cell(gateway.ip, used ? 'used by this configuration' : undefined));
-      const actions = document.createElement('td');
-      actions.className = 'text-end';
-      actions.append(
-        button('Use as gateway', 'btn-primary', () => setFirst(gateway), used),
-        button('Add as further gateway', 'btn-outline-secondary', () => addFurther(gateway), used || !local),
-      );
-      tr.append(actions);
-      rows.append(tr);
-    }
-  }
-
-  async function updateCurrent(change, message) {
-    const configs = pluginConfig.map((config, index) => index === selected ? change(config) : config);
-    await setConfigs(configs, selected, message);
-  }
-
-  const setFirst = (gateway) => updateCurrent((config) => applyGateway(config, gateway),
-    'Gateway ' + gateway.pin + ' set. Enter its token in the settings if needed, then save.');
-  const addFurther = (gateway) => updateCurrent((config) => addAdditionalGateway(config, gateway),
-    'Gateway ' + gateway.pin + ' added as a further gateway. Enter its token in the settings (Additional gateways), then save.');
-
-  async function search() {
-    $('tahoma-search').disabled = true;
-    $('tahoma-searching').classList.remove('d-none');
-    $('tahoma-search-error').classList.add('d-none');
-    try {
-      found = await homebridge.request('/discover');
-    } catch (error) {
-      found = [];
-      $('tahoma-search-error').textContent = 'Search failed: ' + (error?.message ?? error);
-      $('tahoma-search-error').classList.remove('d-none');
-    }
-    searched = true;
-    $('tahoma-search').disabled = false;
-    $('tahoma-searching').classList.add('d-none');
-    render();
-  }
-
-  async function test() {
-    resetResult();
-    $('tahoma-test').disabled = true;
-    $('tahoma-testing').classList.remove('d-none');
-    try {
-      lastCheck = await homebridge.request('/test', current());
-    } catch (error) {
-      lastCheck = { gateways: [{ ok: false, message: error?.message ?? String(error) }] };
-    }
-    // gateways given by their IP address: keep the PIN they reported, so that only these gateways are accepted
-    const pinned = withGatewayPins(current(), lastCheck);
-    if (pinned.added.length > 0) {
-      pluginConfig = pluginConfig.map((config, index) => index === selected ? pinned.config : config);
-      await sendConfig();
-      homebridge.toast.info('Gateway PIN ' + pinned.added.join(', ') + ' added: the connection is only accepted from this gateway. Save to apply.');
-      if (settingsShown) {
-        showForm();
-      }
-    }
-    renderDevices();
-    $('tahoma-testing').classList.add('d-none');
-    render();
-  }
-
-  /** Result summary and device list with a tick per device (hidden ones unticked) */
-  function renderDevices() {
-    if (!lastCheck) {
-      return;
-    }
-    const summary = describeInstallation(lastCheck, current());
-    const box = $('tahoma-result');
-    box.className = 'alert mt-3 mb-0 alert-' + summary.kind;
-    box.textContent = summary.title;
-    if (!lastCheck.devices?.length) {
-      return;
-    }
-    $('tahoma-device-rows').replaceChildren(...lastCheck.devices.map((device) => {
-      const tr = document.createElement('tr');
-      const hidden = hiddenBy(current(), device);
-      const td = document.createElement('td');
-      const box = document.createElement('input');
-      box.type = 'checkbox';
-      box.className = 'form-check-input';
-      box.checked = !hidden;
-      // hidden by a type or protocol (affects several devices): change it in the settings instead
-      box.disabled = Boolean(hidden && !hidden.byName);
-      box.title = box.disabled ? 'Hidden by "' + hidden.entry + '" in Hidden devices and scenarios' : '';
-      box.addEventListener('change', () => toggleDevice(device, !box.checked));
-      td.append(box);
-      tr.append(td, cell(device.name, device.label !== device.name ? 'TaHoma app: ' + device.label : undefined),
-        cell(device.uiClass, device.widget), cell(device.protocol, hidden && !hidden.byName ? 'hidden by "' + hidden.entry + '"' : undefined));
-      return tr;
-    }));
-    $('tahoma-devices').classList.remove('d-none');
-  }
-
-  async function toggleDevice(device, hidden) {
-    pluginConfig = pluginConfig.map((config, index) => index === selected ? setDeviceHidden(config, device, hidden) : config);
-    await sendConfig();
-    homebridge.toast.info((hidden ? 'Hidden: ' : 'Shown again: ') + device.name + ' – save to apply.');
-    renderDevices();
   }
 
   homebridge.addEventListener('configChanged', async ({ data }) => {
     pluginConfig = await reveal(data);
     uiConfig = pluginConfig;
+    savedConfig = JSON.stringify(pluginConfig);
+    keys = pluginConfig.map(() => ({}));
+    selected = Math.min(selected, Math.max(0, pluginConfig.length - 1));
+    connection.reset();
     render();
   });
   $('tahoma-config-select').addEventListener('change', (event) => {
-    setConfigs(pluginConfig, Number(event.target.value));
+    selected = Number(event.target.value);
+    disarmRemove();
+    render();
   });
-  const add = () => {
-    const configs = addConfiguration(pluginConfig);
-    setConfigs(configs, configs.length - 1,
-      'Configuration "' + configs[configs.length - 1].name + '" added. Fill in the form, save, and run it as its own child bridge.');
-  };
-  $('tahoma-config-add').addEventListener('click', add);
-  $('tahoma-config-add-first').addEventListener('click', add);
-  $('tahoma-config-remove').addEventListener('click', () => {
-    const removeButton = $('tahoma-config-remove');
+  $('tahoma-config-name').addEventListener('input', (event) => {
+    updateAt(selected, { ...current(), name: event.target.value });
+    if (settingsShown) {
+      // the form keeps its own copy of the name
+      clearTimeout(renaming);
+      renaming = setTimeout(() => settingsShown && showForm(), 600);
+    } else {
+      connection.draw();
+    }
+  });
+  $('tahoma-config-add').addEventListener('click', addHome);
+  $('tahoma-config-remove').addEventListener('click', async () => {
     if (!removeArmed) {
       // ask once more instead of a dialog (dialogs may be blocked in the settings page)
-      removeButton.textContent = 'Click again to remove "' + (current().name ?? DEFAULT_NAME) + '"';
-      removeArmed = setTimeout(() => {
-        removeArmed = undefined;
-        removeButton.textContent = 'Remove this configuration';
-      }, 5000);
+      $('tahoma-config-remove').textContent = 'Click again to remove "' + (current().name ?? DEFAULT_NAME) + '"';
+      removeArmed = setTimeout(disarmRemove, 5000);
       return;
     }
-    clearTimeout(removeArmed);
-    removeArmed = undefined;
-    removeButton.textContent = 'Remove this configuration';
+    disarmRemove();
     const name = current().name ?? DEFAULT_NAME;
-    setConfigs(removeAt(pluginConfig, selected), 0,
-      'Configuration "' + name + '" removed. Save to apply. Its accessories: Homebridge settings → Remove Bridge Accessories.');
+    keys = removeAt(keys, selected);
+    pluginConfig = removeAt(pluginConfig, selected);
+    selected = 0;
+    render();
+    await sendConfig();
+    homebridge.toast.info('"' + name + '" removed. Save to apply. Its accessories: Homebridge settings → Remove Bridge Accessories.');
   });
-  $('tahoma-test').addEventListener('click', test);
-  $('tahoma-search').addEventListener('click', search);
-  $('tahoma-tab-settings').addEventListener('click', () => showTab('settings'));
-  $('tahoma-tab-setup').addEventListener('click', () => showTab('setup'));
+  $('tahoma-tab-settings').addEventListener('click', () => {
+    settingsShown = true;
+    render();
+  });
+  $('tahoma-tab-connection').addEventListener('click', () => {
+    settingsShown = false;
+    render();
+  });
   render();
-  showTab('settings');
 </script>

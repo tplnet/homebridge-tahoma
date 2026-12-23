@@ -4,7 +4,16 @@
 
 The settings form of the Homebridge UI covers everything described here. This page is the reference for all options and for editing `config.json` directly.
 
-The plugin settings have two tabs: **Settings** (the form) and **Connection**. *Connection* searches your network for TaHoma gateways with Developer Mode (choose one to use its IP address or PIN) and tests the connection of a configuration – with the local API it also lists the devices, and a tick per device chooses which ones appear in Apple Home (unticked devices are added to *Hidden devices and scenarios*; a hidden device is removed from Apple Home with its room and automations). With the Somfy cloud the test logs in once and out again (the device list is not read, Somfy limits it per day); after a rejected login it pauses for a minute so that your account is not locked. The page only acts when you click a button and connects only to your gateway or the Somfy cloud server of the selected region.
+The plugin settings have two tabs: **Connection** and **Settings** (the form with all options).
+
+*Connection* guides you through the first connection and shows an overview afterwards:
+
+- **Local API:** choose *Directly in your home network* and confirm that Developer Mode is switched on. The page then searches your network for TaHoma gateways (or enter the IP address or PIN yourself). Paste the token of the gateway: it is checked right away.
+- **Somfy cloud:** choose *Via the Somfy cloud* and enter your account. *Test login* logs in once and out again. The device list is not read, because Somfy limits it per day; after a rejected login the test pauses for a minute so that your account is not locked.
+- **Devices** (local API): a tick per device chooses which ones appear in Apple Home. Unticked devices are added to *Hidden devices and scenarios*; a hidden device is removed from Apple Home with its room and automations. A device type the plugin does not know yet is marked *Not supported yet*, with a link to report it (the link only contains the device type).
+- **Overview:** once connected, the tab shows the gateways and devices. With the local API it tests the connection when it is opened.
+
+Nothing is changed until you click *Save*. The page connects only to your gateway or the Somfy cloud server of the selected region. Switching an existing configuration between the local API and the Somfy cloud makes Apple Home see all devices as new ones; the page warns before that.
 
 - [All options](#all-options)
 - [Several gateways or accounts](#several-gateways-or-accounts)
@@ -33,7 +42,7 @@ The plugin settings have two tabs: **Settings** (the form) and **Connection**. *
 
 ## Several gateways or accounts
 
-**Several gateways in one installation (local API).** Since TaHoma 2.8 an installation can use up to three gateways, e.g. to close radio gaps in a large house. Add the further gateways under *Additional gateways* (settings form) – each with its PIN or IP address and its own token from the TaHoma app. The *Connection* tab finds them in your network (*Add as further gateway*) and tests all of them. All devices then appear in the same bridge:
+**Several gateways in one installation (local API).** Since TaHoma 2.8 an installation can use up to three gateways, e.g. to close radio gaps in a large house. Add the further gateways in the *Connection* tab (*Add another gateway*), which finds them in your network – each needs its own token from the TaHoma app. In the settings form they are under *Additional gateways*. All devices then appear in the same bridge:
 
 ```json
 {
@@ -53,7 +62,7 @@ The plugin settings have two tabs: **Settings** (the form) and **Connection**. *
 - The first gateway stays in `user` / `password`, so an existing configuration and its accessories are kept when you add a gateway.
 - With the **Somfy cloud** this is not needed: your account already includes all gateways of the installation, `additionalGateways` is ignored.
 
-**Two homes** need two configurations – for example the local API at home and the Somfy cloud for a holiday home, or two separate Somfy accounts. Each configuration has its own settings and runs as its own child bridge – in the Home app, add that child bridge to the other home, so that its devices appear there. In the plugin settings, *add a configuration* above the tabs; with several configurations a selection appears there – the form and the *Connection* tab show the selected one (*Remove this configuration* deletes it):
+**Two homes** need two configurations – for example the local API at home and the Somfy cloud for a holiday home, or two separate Somfy accounts. Each configuration has its own settings and runs as its own child bridge – in the Home app, add that child bridge to the other home, so that its devices appear there. In the plugin settings, click *Add a second home* in the *Connection* tab; with several homes a selection appears above the tabs – both tabs show the selected one (*Remove this home* deletes it):
 
 - Give each configuration its own `name`, and never use the same gateway twice.
 - If both homes are in the **same Somfy account** (several installations), check after the first start that the cloud configuration shows only the devices of the holiday home – otherwise the devices of your home appear twice in Apple Home. Hide them there with *Hidden devices and scenarios*.

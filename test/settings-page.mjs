@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeResult, describeInstallation,
-    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys, withGatewayPins } =
+const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeGatewayError, describeDevices, combineDevices, isGatewayAddress, tokenOf, setToken,
+    removeGateway, moveGateway, switchAccess, setAccount,
+    newConfigName, addConfiguration, removeAt, mergeFormChange, configProblems, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys, withGatewayPins,
+    deviceReportUrl } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
 
 let failed = 0;
@@ -75,14 +77,49 @@ check('missing settings are reported before a test', () => {
         /additional gateway 192\.0\.2\.11/);
     assert.match(missingSettings({ service: 'somfy_europe', user: 'a@example.com' }), /Somfy account/);
 });
-check('test results are described for the page', () => {
-    assert.equal(describeResult({ ok: false, message: 'Token rejected' }).kind, 'danger');
-    assert.match(describeResult({ ok: true, message: 'Connected', devices: [{}, {}] }).text, /2 devices/);
-    assert.equal(describeInstallation({ gateways: [{ ok: true }, { ok: false }] }).title, 'One gateway failed');
-    const devices = [{ label: 'A', name: 'A' }, { label: 'B', name: 'B' }, { label: 'C', name: 'C' }];
-    assert.equal(describeInstallation({ gateways: [{ ok: true }], devices }, {}).title, 'Connection works – 3 devices will appear in Apple Home');
-    assert.equal(describeInstallation({ gateways: [{ ok: true }], devices }, { exclude: ['B'] }).title,
-        'Connection works – 2 devices will appear in Apple Home, 1 hidden');
+check('devices of all gateways: counted once, hidden ones separately, none from a failed gateway', () => {
+    const [a, b, c] = ['A', 'B', 'C'].map((name) => ({ id: name, label: name, name }));
+    assert.deepEqual(combineDevices([{ ok: true, devices: [a, b] }, undefined, { ok: false, devices: [c] }, { ok: true, devices: [b] }]), [a, b]);
+    assert.equal(describeDevices([a, b, c], {}), '3 devices appear in Apple Home');
+    assert.equal(describeDevices([a, b], { exclude: ['B'] }), '1 device appears in Apple Home, 1 hidden');
+});
+check('a rejected token is explained, other errors are shown as they are', () => {
+    assert.match(describeGatewayError('Error 401 Not authenticated (RESOURCE_ACCESS_DENIED)'), /does not accept this token/);
+    assert.equal(describeGatewayError('Gateway not reachable'), 'Gateway not reachable');
+});
+check('address of a gateway: IPv4 address or PIN', () => {
+    assert.deepEqual(['192.168.1.10', '1234-5678-9012', '300.1.1.1', 'tahoma', ''].map(isGatewayAddress), [true, true, false, false, false]);
+});
+check('tokens: read and set for the first and the additional gateways, the alias is replaced', () => {
+    const config = { service: 'local', gateway: '192.0.2.10', token: ' t1 ', additionalGateways: [{ gateway: '192.0.2.11', token: 't2', pin: '2222-3333-4444' }] };
+    assert.equal(tokenOf(config, '192.0.2.10'), 't1');
+    assert.equal(tokenOf(config, '192.0.2.11'), 't2');
+    assert.equal(tokenOf(config, '192.0.2.12'), '');
+    const first = setToken(config, '192.0.2.10', 'new');
+    assert.equal(first.password, 'new');
+    assert.ok(!('token' in first));
+    assert.deepEqual(setToken(config, '192.0.2.11', 'new').additionalGateways, [{ gateway: '192.0.2.11', token: 'new', pin: '2222-3333-4444' }]);
+});
+check('removing a gateway: the next one takes the place of the first, an empty list disappears', () => {
+    const config = { name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 't1', gatewayPin: '1234-5678-9012',
+        additionalGateways: [{ gateway: '192.0.2.11', token: 't2', pin: '2222-3333-4444' }] };
+    assert.deepEqual(removeGateway(config, '192.0.2.11'),
+        { name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 't1', gatewayPin: '1234-5678-9012' });
+    assert.equal(moveGateway(config, '192.0.2.10', '192.0.2.20').user, '192.0.2.20');
+    assert.equal(moveGateway(config, '192.0.2.11', '192.0.2.21').additionalGateways[0].gateway, '192.0.2.21');
+    const next = removeGateway(config, '192.0.2.10');
+    assert.deepEqual(next, { name: 'TaHoma', service: 'local', user: '192.0.2.11', password: 't2', gatewayPin: '2222-3333-4444' });
+    assert.deepEqual(removeGateway(next, '192.0.2.11'), { name: 'TaHoma', service: 'local' });
+});
+check('switching between local API and Somfy cloud takes the credentials out and restores them', () => {
+    const config = { name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 't', gatewayPin: '1234-5678-9012', pollingPeriod: 2, exclude: ['Garage'] };
+    const cloud = switchAccess(config, 'cloud');
+    assert.deepEqual(cloud.config, { name: 'TaHoma', service: 'somfy_europe', exclude: ['Garage'] }, 'a token is never sent to the cloud');
+    const account = setAccount(cloud.config, { service: 'somfy_australia', user: 'a@example.com', password: 'p' });
+    const back = switchAccess(account, 'local', cloud.remembered);
+    assert.deepEqual(back.config, config);
+    assert.deepEqual(switchAccess(back.config, 'cloud', back.remembered).config, account);
+    assert.equal(switchAccess(config, 'local').config, config);
 });
 check('configurations: add with a unique name, remove (the last one stays)', () => {
     const a = { name: 'TaHoma' };
@@ -131,6 +168,7 @@ check('saving is blocked while a configuration misses required settings', () => 
     assert.match(problems[0], /^TaHoma 2: .*Somfy account/);
     assert.match(problems[1], /^Configuration 3: enter a name/);
     assert.match(problems[2], /^Configuration 3: .*token/);
+    assert.deepEqual(configProblems([{ name: 'TaHoma', service: 'local' }], 0), [], 'not while it is being connected');
 });
 check('saving is blocked while a device name or type appears twice under Device specific config', () => {
     const config = { name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 't',
@@ -156,5 +194,15 @@ check('device list: unticking adds the TaHoma name, ticking removes the device\'
     assert.equal(setDeviceHidden(hidden, shutter, true), hidden, 'not added twice');
     assert.deepEqual(setDeviceHidden(hidden, shutter, false).exclude, ['Garage']);
     assert.deepEqual(setDeviceHidden({ exclude: ['"Garage", "Büro kl"', 'io'] }, shutter, false).exclude, ['Garage', 'io']);
+});
+check('device list: a device type without support is counted separately and can be reported without names or PIN', () => {
+    const unknown = { id: 'c', label: 'Mein Gerät', name: 'Mein Gerät', uiClass: 'NewClass', widget: 'NewWidget',
+        controllableName: 'io:NewIOComponent', protocol: 'io', supported: false };
+    const devices = [{ ...shutter, supported: true }, unknown];
+    assert.equal(describeDevices(devices, {}), '1 device appears in Apple Home, 1 not supported yet');
+    assert.equal(describeDevices(devices, { exclude: ['Mein Gerät'] }), '1 device appears in Apple Home, 1 hidden');
+    const url = new URL(deviceReportUrl(unknown));
+    assert.equal(url.searchParams.get('type'), 'NewClass > NewWidget (io:NewIOComponent)');
+    assert.ok(!decodeURIComponent(url.href).includes('Mein'));
 });
 process.exit(failed ? 1 : 0);

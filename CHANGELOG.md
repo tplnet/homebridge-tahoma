@@ -1,3 +1,18 @@
+## 3.2.3-beta.2 (2026-12-23)
+
+### Added
+
+- **New *Connection* tab in the plugin settings: guided connection and overview.** It replaces the previous tab and opens first. For a new configuration you choose between your home network (local API) and the Somfy cloud. With the local API the page searches for your gateway as soon as you confirm that Developer Mode is switched on, checks the token when you paste it and then lists your devices to tick. An existing configuration opens with an overview: whether the connection works, the gateways and the devices in Apple Home. Your configuration stays as it is. A line from TaHoma over Homebridge to Apple Home shows how far you are. Technical: `homebridge-ui/public/connection.js`
+- **A second home** (e.g. a holiday home with its own Somfy account) is added in the *Connection* tab and can be named there
+- **A gateway with a new IP address** is recognised by its PIN when you search for gateways, and the new address can be taken over with a click
+- **Devices that are not supported yet are marked in the device list.** Until now, a device type the plugin does not know was listed like all others, although it has no function in Apple Home. It is now marked *Not supported yet* and counted separately, with a link to report it on GitHub; the link only contains the device type, no names and no gateway PIN. Technical: `src/mapperFiles.ts`, `supported` in the result of the connection test
+
+### Changed
+
+- With the local API the *Connection* tab tests a configured gateway when it is opened. With the Somfy cloud it still logs in only when you click
+- Switching an existing configuration between local API and Somfy cloud shows a warning before you save, because Apple Home then sees all devices as new ones. The token or password of one access is never used for the other
+- A rejected token is explained in plain words instead of *Error 401*
+
 ## 3.2.3-beta.1 (2026-12-23)
 
 ### Fixed
