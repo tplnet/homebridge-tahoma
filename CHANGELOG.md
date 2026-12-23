@@ -1,3 +1,16 @@
+## 3.2.2 (2026-12-23)
+
+Correct status in Apple Home while another device moves, plus a code check of the whole plugin. Nothing changes in your configuration. Tested as 3.2.2-beta.1 to beta.3 in the maintainer's system (start-up, a roller shutter moved by remote control while another one was moved from Apple Home, more than 24 hours of normal use).
+
+### Fixed
+
+- **Position shown in Apple Home while another device moves.** A device that had not received a command from Apple Home since the start counted as busy whenever any other device of the gateway was moving. Changes made with a remote control or the TaHoma app were then not shown as the new target position in Apple Home
+- Stopping a scenario or a movement no longer sends a cancel request without an execution ID when nothing was started
+
+### Changed
+
+- Nothing else changes in Apple Home, the settings or the log. Technical: `npm run lint` checks all of `src/` (before only the files directly in `src/`) and its findings are cleaned up; the whole plugin is type-checked without implicit `any` (`noImplicitAny`); new test `test/mappers.mjs` runs the mappers of the common device types with the real HAP library; mapper selection in `src/mapperLoader.ts`; `configureAccessory` no longer `async`. See the beta sections below for details
+
 ## 3.2.2-beta.3 (2026-12-22)
 
 ### Changed
