@@ -333,7 +333,8 @@ export class Platform implements DynamicPlatformPlugin {
             }
 
             // Hidden on purpose (exclude, scenario list): removed. Missing from the gateway: safety stop applies.
-            const plan = planRemoval(this.accessories, new Set(uuids), hidden, incomplete);
+            const noDevices = devices.length === 0;
+            const plan = planRemoval(this.accessories, new Set(uuids), hidden, incomplete, noDevices);
             if (plan.hidden.length > 0) {
                 this.log.info('Remove hidden accessories (Hidden devices and scenarios): '
                     + plan.hidden.map((accessory) => accessory.displayName).join(', '));
@@ -342,6 +343,12 @@ export class Platform implements DynamicPlatformPlugin {
             if (plan.keepMissing && incomplete) {
                 this.log.debug('Kept while a gateway does not answer: '
                     + plan.missing.map((accessory) => accessory.displayName).join(', '));
+            } else if (plan.keepMissing && noDevices) {
+                // Safety stop: an empty answer removes nothing, also with only one or two accessories
+                this.log.warn(`Safety stop: the gateway reported no devices, the ${plan.missing.length} accessories are kept: `
+                    + plan.missing.map((accessory) => accessory.displayName).join(', ')
+                    + '. They are checked again at the next start. If you removed all devices in the TaHoma app on purpose, '
+                    + 'remove them in the Homebridge UI (Settings → Remove single cached accessory).');
             } else if (plan.keepMissing) {
                 // Safety stop: more than half of the accessories would disappear at once - keep them
                 this.log.warn(`Safety stop: ${plan.missing.length} of ${this.accessories.length} accessories are no longer `

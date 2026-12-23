@@ -33,6 +33,22 @@ check('all 24 missing from the gateway: safety stop keeps them', () => {
     assert.equal(plan.missing.length, 24);
     assert.equal(plan.keepMissing, true);
 });
+check('empty device list with 2 accessories: kept (safety stop below 3)', () => {
+    const cached = acc(2);
+    assert.equal(planRemoval(cached, new Set(), new Set()).keepMissing, false, 'without the flag the limit of 3 applies');
+    const plan = planRemoval(cached, new Set(), new Set(), false, true);
+    assert.equal(plan.missing.length, 2);
+    assert.equal(plan.keepMissing, true);
+});
+check('empty device list with 1 accessory: kept', () => {
+    assert.equal(planRemoval(acc(1), new Set(), new Set(), false, true).keepMissing, true);
+});
+check('empty device list: devices hidden on purpose are still removed', () => {
+    const cached = acc(2);
+    const plan = planRemoval(cached, new Set(), new Set(['id0']), false, true);
+    assert.deepEqual(ids(plan.hidden), ['id0']);
+    assert.equal(plan.keepMissing, true);
+});
 check('one device missing: removed', () => {
     const cached = acc(24);
     const plan = planRemoval(cached, new Set(ids(cached).slice(1)), new Set());
