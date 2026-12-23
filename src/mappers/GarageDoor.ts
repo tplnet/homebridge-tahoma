@@ -7,6 +7,13 @@ import type { Action, StateValue } from '../overkiz/index.js';
 import type { DeviceConfig } from '../Platform.js';
 
 export default class GarageDoor extends Mapper {
+    /** ClosureState up to which a door counts as fully open (motors report the end position slightly off) */
+    protected static readonly OPEN_TOLERANCE = 3;
+    /** Time (ms) without a new position after a finished command until the door counts as stopped */
+    protected static settleDelay = 10 * 1000;
+    /** The same for a door that does not report its position */
+    protected static settleDelayWithoutPosition = 60 * 1000;
+
     protected expectedStates = ['core:OpenClosedPartialState', 'core:OpenClosedUnknownState', 'core:OpenClosedState'];
     protected currentState: Characteristic | undefined;
     protected targetState: Characteristic | undefined;
@@ -15,6 +22,7 @@ export default class GarageDoor extends Mapper {
     protected latestAction: Action | undefined;
     /** Last door state shown while the door was not moving */
     private restingState: CharacteristicValue | undefined;
+    private settleTimer: NodeJS.Timeout | null = null;
 
     protected cyclic!: boolean;
     protected cycleDuration!: number;
@@ -47,10 +55,10 @@ export default class GarageDoor extends Mapper {
     }
 
     protected async setTargetState(value: CharacteristicValue) {
-        const shown = this.currentState?.value;
-        if (shown !== Characteristics.CurrentDoorState.OPENING && shown !== Characteristics.CurrentDoorState.CLOSING) {
-            this.restingState = shown ?? undefined;
+        if (!this.isMoving) {
+            this.restingState = this.currentState?.value ?? undefined;
         }
+        this.clearSettleTimer();
         const action = await this.executeCommands(this.getTargetCommands(value));
         this.latestAction = action;
         action.on('update', (state) => {
@@ -79,6 +87,8 @@ export default class GarageDoor extends Mapper {
                         const expected = value === Characteristics.TargetDoorState.CLOSED ? 'closed' : 'open';
                         if (this.latestAction === action && this.reportedState?.value === expected) {
                             this.restoreDoorState();
+                        } else if (this.latestAction === action && !this.cyclic) {
+                            this.settle();
                         }
                         if (this.cyclic) {
                             this.requestStatesUpdate(60).catch((e) => this.warn(e));
@@ -124,7 +134,60 @@ export default class GarageDoor extends Mapper {
         }
     }
 
+    /** Position reported by the gateway (0 = open, 100 = closed), undefined if the door has none */
+    private get closure(): number | undefined {
+        const value = this.device.states.find((state) => state.name === 'core:ClosureState')?.value;
+        return typeof value === 'number' ? value : undefined;
+    }
+
+    private clearSettleTimer() {
+        if (this.settleTimer !== null) {
+            clearTimeout(this.settleTimer);
+            this.settleTimer = null;
+        }
+    }
+
+    private get isMoving() {
+        const shown = this.currentState?.value;
+        return shown === Characteristics.CurrentDoorState.OPENING || shown === Characteristics.CurrentDoorState.CLOSING;
+    }
+
+    /**
+     * A door stopped with its remote control: the gateway reports the command as completed and sends no new door
+     * state. If the door has not arrived after a while without a new position, show where it is.
+     */
+    private settle() {
+        this.clearSettleTimer();
+        this.settleTimer = setTimeout(() => {
+            this.settleTimer = null;
+            if (!this.isMoving) {
+                return;
+            }
+            if (this.reportedState?.value !== 'closed' && this.closure !== undefined && this.closure > GarageDoor.OPEN_TOLERANCE) {
+                this.currentState?.updateValue(Characteristics.CurrentDoorState.STOPPED);
+                this.targetState?.updateValue(Characteristics.TargetDoorState.OPEN);
+            } else {
+                this.restoreDoorState();
+            }
+        }, this.closure === undefined ? GarageDoor.settleDelayWithoutPosition : GarageDoor.settleDelay);
+        this.settleTimer.unref();
+    }
+
+    /** New position: the door still moves (wait again), or a stopped door has been opened with the remote control */
+    protected onPositionChanged(closure: StateValue) {
+        if (this.settleTimer !== null) {
+            this.settle();
+        } else if (this.currentState?.value === Characteristics.CurrentDoorState.STOPPED && this.reportedState?.value === 'open'
+            && typeof closure === 'number' && closure <= GarageDoor.OPEN_TOLERANCE) {
+            this.currentState.updateValue(Characteristics.CurrentDoorState.OPEN);
+        }
+    }
+
     protected onStateChanged(name: string, value: StateValue) {
+        if (name === 'core:ClosureState') {
+            this.onPositionChanged(value);
+            return;
+        }
         let targetState;
         if (this.expectedStates.includes(name)) {
             switch (value) {

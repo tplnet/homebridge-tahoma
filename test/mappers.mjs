@@ -228,11 +228,15 @@ await check('a device without a command of its own stays idle while another devi
 // A command that does not finish: the gateway sends no state (nothing changed), Apple Home must show the real state again
 const { OPEN, CLOSED, OPENING, STOPPED } = C.CurrentDoorState;
 async function door(uiClass, widgetName, states, controllableName) {
-    const { accessory } = await setup(uiClass, widgetName, ['open', 'close', 'stop', 'setPedestrianPosition'], states, controllableName);
+    const { accessory, device } = await setup(uiClass, widgetName, ['open', 'close', 'stop', 'setPedestrianPosition'], states, controllableName);
     const service = accessory.getService(S.GarageDoorOpener);
     const actions = [];
     return {
         accessory, actions,
+        report: async (name, value) => {
+            device.updateStates([{ name, type: 1, value }]);
+            await new Promise((r) => setTimeout(r, 150)); // states are handed on together after 100 ms
+        },
         shown: () => [service.getCharacteristic(C.CurrentDoorState).value, service.getCharacteristic(C.TargetDoorState).value],
         send: async (target, characteristic = service.getCharacteristic(C.TargetDoorState)) => {
             const execute = platform.executeAction;
@@ -284,6 +288,59 @@ await check('garage door: completed before the new state arrives → still closi
     action.emit('update', 'IN_PROGRESS');
     action.emit('update', 'COMPLETED');
     assert.deepEqual(shown(), [C.CurrentDoorState.CLOSING, C.TargetDoorState.CLOSED]);
+});
+// Stopped with the remote control: the gateway reports COMPLETED and only a new position (log of a real door)
+const GarageDoor = (await dist('mappers/GarageDoor.js')).default;
+const settled = () => new Promise((r) => setTimeout(r, 450));
+GarageDoor.settleDelay = 300;
+GarageDoor.settleDelayWithoutPosition = 300;
+const openDoor = [['core:OpenClosedUnknownState', 'open'], ['core:ClosureState', 0]];
+await check('garage door: stopped with the remote control while closing → stopped, then closed or open by remote control', async () => {
+    for (const [name, value, state] of [['core:OpenClosedUnknownState', 'closed', CLOSED], ['core:ClosureState', 2, OPEN]]) {
+        const { send, shown, report } = await door('GarageDoor', 'PositionableGarageDoor', openDoor);
+        const action = await send(C.TargetDoorState.CLOSED);
+        action.emit('update', 'IN_PROGRESS');
+        action.emit('update', 'COMPLETED');
+        await report('core:ClosureState', 29);
+        assert.deepEqual(shown(), [C.CurrentDoorState.CLOSING, C.TargetDoorState.CLOSED], 'not right away');
+        await settled();
+        assert.deepEqual(shown(), [STOPPED, C.TargetDoorState.OPEN]);
+        await report('core:ClosureState', 15);
+        assert.deepEqual(shown(), [STOPPED, C.TargetDoorState.OPEN]);
+        await report(name, value);
+        assert.deepEqual(shown(), [state, state]);
+    }
+});
+await check('garage door: position still changes after COMPLETED → not shown as stopped, closed at the end', async () => {
+    const { send, shown, report } = await door('GarageDoor', 'PositionableGarageDoor', openDoor);
+    const action = await send(C.TargetDoorState.CLOSED);
+    action.emit('update', 'IN_PROGRESS');
+    action.emit('update', 'COMPLETED');
+    for (const closure of [30, 60, 90]) {
+        await report('core:ClosureState', closure);
+        assert.equal(shown()[0], C.CurrentDoorState.CLOSING);
+    }
+    await report('core:OpenClosedUnknownState', 'closed');
+    await settled();
+    assert.deepEqual(shown(), [CLOSED, C.TargetDoorState.CLOSED]);
+});
+await check('garage door: a new command after stopping is not disturbed', async () => {
+    const { send, shown, report } = await door('GarageDoor', 'PositionableGarageDoor', openDoor);
+    const action = await send(C.TargetDoorState.CLOSED);
+    action.emit('update', 'IN_PROGRESS');
+    action.emit('update', 'COMPLETED');
+    await report('core:ClosureState', 29);
+    (await send(C.TargetDoorState.OPEN)).emit('update', 'IN_PROGRESS');
+    await settled();
+    assert.deepEqual(shown(), [OPENING, C.TargetDoorState.OPEN]);
+});
+await check('garage door without position: completed, but still reported as open → open again after a while', async () => {
+    const { send, shown } = await door('GarageDoor', 'PositionableGarageDoor', openDoor.slice(0, 1));
+    const action = await send(C.TargetDoorState.CLOSED);
+    action.emit('update', 'IN_PROGRESS');
+    action.emit('update', 'COMPLETED');
+    await settled();
+    assert.deepEqual(shown(), [OPEN, C.TargetDoorState.OPEN]);
 });
 await check('garage door without feedback (RTS): failed command → back to the state before', async () => {
     const { send, shown } = await door('GarageDoor', 'UpDownGarageDoor', [], 'rts:GarageDoorRTSComponent');

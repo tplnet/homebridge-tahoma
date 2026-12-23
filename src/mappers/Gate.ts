@@ -130,6 +130,10 @@ export default class Gate extends GarageDoor {
     }
 
     protected onStateChanged(name: string, value: StateValue) {
+        if (name === 'core:ClosureState') {
+            this.onPositionChanged(value);
+            return;
+        }
         let targetState;
         let targetPedestrian;
         if (this.expectedStates.includes(name)) {

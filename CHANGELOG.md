@@ -1,3 +1,9 @@
+## 3.2.3-beta.6 (2026-12-23)
+
+### Fixed
+
+- **A garage door stopped with its remote control is shown as *Stopped* in Apple Home.** Before, *Closing* stayed until the next movement: the gateway reports the command as completed in this case and only sends the new position. About 10 seconds after the last movement, the door is now shown as stopped (never as closed). If you then open or close it with the remote control, this is shown as well. A door that does not report its position is shown as open again after a minute. The same applies to gates. Technical: `settle` in `GarageDoor.ts`, new cases in `test/mappers.mjs` based on the log of a real door
+
 ## 3.2.3-beta.5 (2026-12-23)
 
 ### Changed
