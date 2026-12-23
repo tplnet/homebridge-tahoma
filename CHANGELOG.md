@@ -1,3 +1,13 @@
+## 3.2.3-beta.3 (2026-12-23)
+
+### Fixed
+
+- **An empty device list no longer removes accessories.** If the gateway answered without any device, accessories could be removed from Apple Home when there were only one or two of them (the safety stop for missing devices needed at least three). Now nothing is removed and the log says so (*"Safety stop: the gateway reported no devices …"*); devices hidden on purpose are still removed. Suggested in the Homebridge verification review
+
+### Changed
+
+- README: badge "verified by Homebridge" – the plugin is a verified Homebridge plugin since 2026-12-23
+
 ## 3.2.3-beta.2 (2026-12-23)
 
 ### Added
