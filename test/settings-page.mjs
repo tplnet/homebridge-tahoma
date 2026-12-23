@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeGatewayError, describeDevices, combineDevices, isGatewayAddress, tokenOf, setToken,
     removeGateway, moveGateway, switchAccess, setAccount,
-    newConfigName, addConfiguration, removeAt, configProblems, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys, withGatewayPins,
+    newConfigName, addConfiguration, removeAt, configProblems, isUntouched, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys, withGatewayPins,
     deviceReportUrl } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
 
@@ -162,6 +162,12 @@ check('saving is blocked while a configuration misses required settings', () => 
     assert.match(problems[1], /^Configuration 3: enter a name/);
     assert.match(problems[2], /^Configuration 3: .*token/);
     assert.deepEqual(configProblems([{ name: 'TaHoma', service: 'local' }], 0), [], 'not while it is being connected');
+    // nothing chosen yet: no message about a Somfy account
+    const [untouched] = configProblems([{ platform: 'Tahoma', name: 'TaHoma 2' }]);
+    assert.match(untouched, /^TaHoma 2: not connected yet/);
+    assert.equal(isUntouched({ name: 'TaHoma' }), true);
+    assert.equal(isUntouched({ name: 'TaHoma', user: 'user@example.com' }), false, 'older configuration without a service');
+    assert.equal(isUntouched({ name: 'TaHoma', service: '' }), false);
 });
 check('saving is blocked while a device name or type appears twice under Settings for single devices', () => {
     const config = { name: 'TaHoma', service: 'local', user: '192.0.2.10', password: 't',

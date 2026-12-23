@@ -4,7 +4,7 @@
 
 The plugin settings in the Homebridge UI cover everything described here. This page is the reference for all options and for editing `config.json` directly.
 
-The plugin settings have two tabs: **Connection** and [**Settings**](#the-settings-tab).
+The plugin settings have two tabs: **Connection** and [**Settings**](#the-settings-tab). On a new installation only the connection is shown: the tabs appear as soon as your TaHoma is connected.
 
 *Connection* guides you through the first connection and shows an overview afterwards:
 

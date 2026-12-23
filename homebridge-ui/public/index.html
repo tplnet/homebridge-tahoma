@@ -181,14 +181,14 @@
     <button id="tahoma-config-remove" type="button" class="btn btn-outline-danger">Remove this home</button>
   </div>
   <p class="small text-muted mt-1 mb-0">
-    Both tabs show the selected home. Run each home as its own child bridge (Homebridge UI: plugin menu ⋮ → bridge settings),
+    The page shows the selected home. Run each home as its own child bridge (Homebridge UI: plugin menu ⋮ → bridge settings),
     then add that bridge to the matching home in the Home app.
   </p>
 </div>
 
 <div id="tahoma-problems" class="message warn mt-0 mb-3 d-none" role="alert"></div>
 
-<div class="tabs" role="tablist">
+<div id="tahoma-tabs" class="tabs d-none" role="tablist">
   <button id="tahoma-tab-connection" type="button" role="tab" aria-controls="tahoma-connection">Connection</button>
   <button id="tahoma-tab-settings" type="button" role="tab" aria-controls="tahoma-settings">Settings</button>
 </div>
@@ -198,7 +198,7 @@
 </div>
 
 <script type="module">
-  import { PLATFORM, DEFAULT_NAME, configLabel, addConfiguration, removeAt, configProblems, withRemovedKeys } from './setup.js';
+  import { PLATFORM, DEFAULT_NAME, configLabel, addConfiguration, removeAt, configProblems, isUntouched, missingSettings, withRemovedKeys } from './setup.js';
   import { createConnectionPage } from './connection.js';
   import { createSettingsPage } from './settings.js';
 
@@ -235,11 +235,14 @@
     return sending;
   }
   // one key per configuration: identifies its state in the Connection tab while the page is open
-  let keys = pluginConfig.map(() => ({}));
+  const newKey = (config) => isUntouched(config) ? { isNew: true } : {};
+  let keys = pluginConfig.map(newKey);
   let selected = 0;
   let settingsShown = false;
   let shownDevices = '';
   let removeArmed;
+  // homes with a connection (keys): only they have the Settings tab, which makes no sense without a TaHoma
+  const connected = new WeakSet();
 
   if (pluginConfig.length === 0) {
     // not configured yet
@@ -269,6 +272,7 @@
       settings.edit(name);
     },
     changed: () => {
+      showTabs();
       // the devices have been read while the Settings tab is shown
       if (settingsShown && deviceIds() !== shownDevices) {
         shownDevices = deviceIds();
@@ -296,8 +300,20 @@
     $('tahoma').style.setProperty('--switch-on', color);
   }
 
+  /** The tabs appear once the home is connected and then stay, also while its connection is changed */
+  function showTabs() {
+    if (connection.connected()) {
+      connected.add(keys[selected]);
+    }
+    $('tahoma-tabs').classList.toggle('d-none', !connected.has(keys[selected]));
+  }
+
   /** Shows the selected configuration in the selected tab */
   function render() {
+    if (!keys[selected].isNew && !missingSettings(current())) {
+      connected.add(keys[selected]); // set up before, its gateway may be offline now
+    }
+    settingsShown &&= connected.has(keys[selected]);
     if (!settingsShown) {
       settings.leave();
     }
@@ -373,7 +389,7 @@
     pluginConfig = await reveal(data);
     uiConfig = pluginConfig;
     savedConfig = JSON.stringify(pluginConfig);
-    keys = pluginConfig.map(() => ({}));
+    keys = pluginConfig.map(newKey);
     selected = Math.min(selected, Math.max(0, pluginConfig.length - 1));
     connection.reset();
     settings.reset();

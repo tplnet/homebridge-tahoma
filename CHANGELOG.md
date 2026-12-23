@@ -1,3 +1,10 @@
+## 3.2.3-beta.7 (2026-12-23)
+
+### Changed
+
+- **Plugin settings on a new installation:** the page only shows *Connect your TaHoma* at first. The tabs *Connection* and *Settings* appear as soon as the TaHoma is connected (token accepted or *Test login* successful), because the settings have no effect without it. The same applies to a second home that is not connected yet
+- **No misleading message about a Somfy account:** the page no longer asks for its e-mail address and password before you have chosen between your home network and the Somfy cloud. A second home without a connection is called *not connected yet* in the message
+
 ## 3.2.3-beta.6 (2026-12-23)
 
 ### Fixed

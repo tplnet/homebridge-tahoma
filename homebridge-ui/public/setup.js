@@ -233,6 +233,11 @@ export function withGatewayPins(config, check) {
     return { config: result, added };
 }
 
+/** True while nothing about the connection has been entered: local API or Somfy cloud is still to be chosen */
+export function isUntouched(config) {
+    return config?.service === undefined && !(config?.user ?? config?.gateway) && !(config?.password ?? config?.token);
+}
+
 /** What is missing before a connection test makes sense, or undefined */
 export function missingSettings(config) {
     const user = config?.user ?? config?.gateway;
@@ -395,7 +400,8 @@ export function configProblems(configs, inProgress = -1) {
         if (!name) {
             problems.push('Configuration ' + (index + 1) + ': enter a name.');
         }
-        const missing = missingSettings(config);
+        // asking for a Somfy account (the default service) would be misleading here
+        const missing = isUntouched(config) ? 'not connected yet. Select it above to connect or remove it.' : missingSettings(config);
         if (missing && index !== inProgress) {
             problems.push((name ?? 'Configuration ' + (index + 1)) + ': ' + missing);
         }

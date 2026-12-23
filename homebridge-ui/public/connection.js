@@ -205,6 +205,8 @@ export function createConnectionPage(root, host) {
         return results.length > 0 && results.every((state) => state?.result?.ok) ? 'ok' : '';
     }
 
+    const connected = () => connectionState() === 'ok' && !missingSettings(host.config());
+
     function accessChoice() {
         const option = (access, title, text) => h('button', { type: 'button', class: 'choice',
             'aria-pressed': String(view.chosen && (access === 'local') === local()), onclick: () => choose(access) },
@@ -490,7 +492,7 @@ export function createConnectionPage(root, host) {
             view.chosen && !local() && account(),
             view.chosen && local() && view.developerMode && deviceList(),
         ];
-        const ready = view.chosen && connectionState() === 'ok' && !missingSettings(host.config());
+        const ready = connected();
         host.changed?.();
         return [h('h1', { class: 'h4' }, title()), path(), ...content.filter(Boolean),
             ready && host.unsaved() ? h('div', { class: 'message', role: 'status' },
@@ -506,6 +508,8 @@ export function createConnectionPage(root, host) {
 
     return {
         draw,
+        /** True once the connection of the shown configuration has been tested successfully */
+        connected,
         /** Devices of the shown configuration, as far as its gateways have been tested (local API) */
         devices: () => local() ? devices() : [],
         /** Shows a configuration; `key` identifies it while the page is open, `isNew` starts with the choice of the access */
