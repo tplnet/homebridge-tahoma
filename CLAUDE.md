@@ -40,7 +40,7 @@ Notes that concern several projects (a change to port, a new rule, what still ha
 - Keep the README short: what the project is, requirements, installation, quick configuration, compatibility and security, privacy, a "Documentation" list, contributing, disclaimer, license.
 - Details go into `docs/`: `configuration.md` (all options, settings for single devices, several gateways), `troubleshooting.md` (problems, debug log, reporting a problem), `releasing.md` (maintainers), images in `docs/images/`. Each page starts with a "← Back to the README" link.
 - Links from the README to `docs/` are absolute GitHub URLs (`https://github.com/tplnet/<repo>/blob/main/docs/...`) so they also work on npm; inside `docs/` relative links. `docs/` is not part of the npm package.
-- Screenshots of the settings form come from a real Homebridge UI with the plugin (no real credentials, example devices only), collapsible with `<details>`. Update them when the settings form changes.
+- Screenshots of the settings form come from a real Homebridge UI with the plugin (no real credentials, example devices only), collapsible with `<details>` in `docs/`. The README shows two of them side by side near the top (absolute URLs, so that npm shows them too). Update them when the settings form changes.
 
 ### Compatibility and CVEs
 - Every change and every release: `npm audit --omit=dev` must report 0 vulnerabilities in the runtime dependencies, and plugins must start with the newest Homebridge release (smoke test against `homebridge@latest`, CI on Node.js 22, 24 and 26).

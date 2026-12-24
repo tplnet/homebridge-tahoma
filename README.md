@@ -26,9 +26,20 @@ For **Somfy TaHoma** / TaHoma Switch / Connexoon – via the **local API** of yo
 > It is a **drop-in replacement**: the platform name stays `Tahoma`, so your configuration and your accessories in Apple Home are kept – see [Migrating](#migrating-from-homebridge-tahoma).
 > Changes compared to the original: [CHANGELOG.md](CHANGELOG.md).
 
-> **New in version 3.2:** the **token and password are stored encrypted** in `config.json`, and the **connection is bound to your gateway** also when it is given by its IP address – see [Compatibility and security](#compatibility-and-security).
+> **New in version 3.2:** **new plugin settings** that guide you through the connection and show your devices as cards (3.2.3), the **token and password are stored encrypted** in `config.json`, and the **connection is bound to your gateway** also when it is given by its IP address – see [Compatibility and security](#compatibility-and-security).
 >
 > **Version 3.1:** support for the **TaHoma 2.8 update with up to three gateways** in one installation – all devices in one configuration and one bridge – and for a **second home**, e.g. a holiday home with its own Somfy account, managed in the same plugin settings. See [Several gateways and homes](#several-gateways-and-homes).
+
+<table>
+  <tr>
+    <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tplnet/homebridge-tahoma/main/docs/images/readme-connection.png" alt="Plugin settings, tab Connection: the TaHoma is connected, the devices are grouped by type"></td>
+    <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tplnet/homebridge-tahoma/main/docs/images/settings-form.png" alt="Plugin settings, tab Settings: settings for single devices and hidden devices"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Connection:</b> gateway, token and devices</td>
+    <td align="center"><b>Settings:</b> only what differs from the default</td>
+  </tr>
+</table>
 
 > **Note:** Private hobby project, developed in spare time with the help of AI tools. Use at your own risk; support is best effort. See the [disclaimer](#disclaimer).
 
@@ -52,7 +63,7 @@ For **Somfy TaHoma** / TaHoma Switch / Connexoon – via the **local API** of yo
 
 ## Requirements
 
-- Homebridge 1.8 or 2.x (tested with Homebridge 2.5)
+- Homebridge 1.8 or 2.x (tested with Homebridge 2.6)
 - Node.js 22, 24 or 26
 - One of the supported services:
 
@@ -137,7 +148,7 @@ The most important options are `service`, `user` and `password`. All other optio
 
 - **Several gateways in one installation (TaHoma 2.8, local API):** since the TaHoma update 2.8 an installation can use up to three gateways, e.g. to close radio gaps in a large house. Add the further gateways in the *Connection* tab of the plugin settings (*Add another gateway*) – all devices then appear in one bridge. If one gateway does not answer, its devices are kept and the others keep working. With the Somfy cloud nothing is needed: your account already includes all gateways.
 - **A second home, e.g. a holiday home:** add a second configuration in the plugin settings (*Add a second home* in the *Connection* tab) – for example the local API at home and the Somfy cloud with the holiday home's own Somfy account. Run it as its own child bridge and add that bridge to the other home in the Home app.
-- The **Connection** tab of the plugin settings guides you through connecting your gateways, shows whether the connection works and lets you tick which devices appear in Apple Home.
+- The **Connection** tab of the plugin settings guides you through connecting your gateways, shows whether the connection works and has a switch for each device that should appear in Apple Home.
 
 Details: [Several gateways or accounts](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/configuration.md#several-gateways-or-accounts).
 
