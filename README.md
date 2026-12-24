@@ -20,7 +20,7 @@ Control your **Somfy TaHoma** devices – roller shutters, blinds, awnings, gate
 
 *What is Homebridge?* A free, open-source program that runs at home (e.g. on a Raspberry Pi or a NAS) and brings devices without built-in Apple Home support into the Home app. This plugin connects it to your Somfy TaHoma gateway.
 
-For **Somfy TaHoma** / TaHoma Switch / Connexoon – via the **local API** of your TaHoma gateway or via the Somfy cloud. **Rexel Energeasy Connect** (V2 or newer) works via the local API as well. Other Overkiz based services (Cozytouch, Hi Kumo, Flexom, Energeasy cloud): see [Somfy TaHoma only](#somfy-tahoma-only-version-3).
+For **Somfy TaHoma** / TaHoma Switch / Connexoon – via the **local API** of your TaHoma gateway or via the Somfy cloud. **Rexel Energeasy Connect** (V2 or newer) works via the local API, with [limited support](#rexel-energeasy-connect-limited-support). Other Overkiz based services (Cozytouch, Hi Kumo, Flexom, Energeasy cloud): see [Somfy TaHoma only](#somfy-tahoma-only-version-3).
 
 > Based on [dubocr/homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma) by Romain Duboc, maintained independently. Since version 3 the API client is built in (derived from [dubocr/overkiz-client](https://github.com/dubocr/overkiz-client)); it uses only Node.js built-ins and one small package for the gateway search.
 > It is a **drop-in replacement**: the platform name stays `Tahoma`, so your configuration and your accessories in Apple Home are kept – see [Migrating](#migrating-from-homebridge-tahoma).
@@ -156,13 +156,12 @@ Details: [Several gateways or accounts](https://github.com/tplnet/homebridge-tah
 
 The local API talks directly to your gateway in your home network: no cloud account in Homebridge, no internet dependency, no rate limits and state changes within seconds.
 
-**Supported:** TaHoma and TaHoma Switch. Rexel Energeasy Connect uses the same local API: a user confirmed it with the V2 gateway, the maintainer cannot test it. **Not supported:** the 1st generation square TaHoma box and the Connectivity Kit.
+**Supported:** TaHoma and TaHoma Switch. **Limited support:** [Rexel Energeasy Connect](#rexel-energeasy-connect-limited-support). **Not supported:** the 1st generation square TaHoma box and the Connectivity Kit.
 
 1. Open the **TaHoma by Somfy** app.
 2. Go to *Configure the installation* → *Access the parameters* of your gateway.
 3. Tap the gateway PIN (e.g. `2001-1234-5678`) **7 times** quickly to enable *Developer Mode*.
 4. Accept the terms and **generate a token**. Copy it right away – it is only shown once.
-   *Rexel Energeasy Connect:* create the token in the Energeasy Connect app instead: *Settings* → *My home* → *Maintenance* → your gateway → *Local API*.
 5. Configure the plugin with `"service": "local"`, the PIN as `user` and the token as `password`.
 
 In the Homebridge UI, the tab **Connection** of the plugin settings guides you through these steps: it finds the gateways in your network and checks your token as soon as you paste it.
@@ -172,6 +171,14 @@ The gateway is found in your network by its PIN (mDNS). If Homebridge runs in an
 > **Note:** cloud and local API use different device identifiers. Switching an existing setup from cloud to local makes Apple Home see all accessories as new ones – rooms and automations have to be set up again.
 
 More information: [Somfy TaHoma Developer Mode](https://github.com/Somfy-Developer/Somfy-TaHoma-Developer-Mode).
+
+### Rexel Energeasy Connect (limited support)
+
+Energeasy Connect gateways (V2 or newer) are based on the same platform (Overkiz) as the TaHoma and offer the same local API. A user confirmed that the plugin works with a V2 gateway, with roller shutters, a garage door and a water heater. The maintainer has no such gateway and cannot test it: problems are handled as far as possible with your logs, without guarantee.
+
+- Create the token in the **Energeasy Connect** app: *Settings* → *My home* → *Maintenance* → your gateway → *Local API*.
+- Then set up the plugin like for a TaHoma with the local API.
+- The first Energeasy Connect gateway and the Energeasy cloud are not supported in version 3.
 
 ## Supported devices
 
