@@ -1,3 +1,14 @@
+## 3.2.3-rc.3 (2026-12-24)
+
+### Changed
+
+- **Token and password always have a field in the *Connection* tab**, also when the connection works. They are hidden behind dots, the eye button shows them, and a new token is checked as soon as you paste it. A token the gateway does not accept is no longer shown in plain text
+- **A long device list is grouped by type:** with more than eight devices the *Connection* tab shows e.g. *Roller shutters – 16 devices, 1 hidden*, and a click opens the group
+
+### Security
+
+- **The gateway PIN is no longer written to the log completely**, only its last four digits (`****-****-9012`), because logs are often copied into public issues. With the *Debug log* for all devices the complete PIN is shown; please black it out before you post such a log. Technical: `src/logPin.ts`, new test `test/log-pin.mjs`
+
 ## 3.2.3-rc.2 (2026-12-24)
 
 ### Fixed

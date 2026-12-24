@@ -4,10 +4,10 @@
 import {
     CLOUD_SERVICES, serviceOf, serviceLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, removeGateway, moveGateway, tokenOf, setToken,
     switchAccess, setAccount, missingSettings, withGatewayPins, combineDevices, describeDevices, describeGatewayError, hiddenBy, setDeviceHidden, deviceReportUrl,
-    isGatewayAddress,
+    deviceGroups, describeGroup,    isGatewayAddress,
 } from './setup.js';
 import { deviceEntries } from './options.js';
-import { h, button, section, tile, pill, toggle, createDraw } from './dom.js';
+import { h, button, section, tile, pill, toggle, secretField, createDraw } from './dom.js';
 
 const TOKEN_DELAY = 700;
 const MIN_TOKEN = 10;
@@ -29,7 +29,7 @@ function newView(config, isNew) {
         tokens: {},                         // gateway address -> { key, checking, result }
         open: {},                           // <details> opened or closed by the user
         address: '',                        // address being entered
-        retoken: new Set(),
+        shown: new Set(),                   // tokens / passwords shown with the eye button (IDs of the fields)
         login: undefined, loggingIn: false, // Somfy cloud
         remembered: {},                     // settings of the other access while switching between them
     };
@@ -106,7 +106,6 @@ export function createConnectionPage(root, host) {
             return;
         }
         if (result.ok) {
-            own.retoken.delete(address);
             // a gateway given by its IP address: keep the PIN it reported, so that only this gateway is accepted
             const pinned = withGatewayPins(host.config(), { gateways: [{ ...result, label: 'Gateway ' + address }] });
             if (pinned.added.length > 0) {
@@ -241,41 +240,36 @@ export function createConnectionPage(root, host) {
                     h('li', {}, 'Create a token and copy it. It is shown only once.'))));
     }
 
+    /** Token of a gateway: always shown (hidden behind dots), a new one is checked as soon as it is entered */
+    function tokenField(address, result) {
+        const id = 'tahoma-token-' + address;
+        const state = resultOf(address);
+        return h('div', { class: 'token' },
+            h('label', { class: 'form-label small', for: id }, state?.result?.ok ? 'Token' : 'Token from the TaHoma app. It is checked as soon as you paste it.'),
+            secretField('token', view.shown, { id, value: tokenOf(host.config(), address),
+                oninput: (event) => enterToken(address, event.target.value, false),
+                onchange: (event) => enterToken(address, event.target.value, true) }),
+            result);
+    }
+
     function tokenPart(address) {
         const state = resultOf(address);
         const count = state?.result?.devices?.length;
-        const editing = !state?.result?.ok || view.retoken.has(address);
         const pin = pinOf(address);
-        const id = 'tahoma-token-' + address;
         return h('div', { class: 'gateway' },
             h('div', {}, h('strong', {}, 'Gateway ' + (pin ?? address)), pin && h('span', { class: 'text-muted small ms-2' }, address)),
-            editing
-                ? [h('label', { class: 'form-label small mt-1', for: id }, 'Paste the token from the TaHoma app. It is checked right away.'),
-                    h('input', { type: 'text', class: 'form-control', id, autocomplete: 'off', spellcheck: 'false',
-                        value: view.retoken.has(address) ? '' : tokenOf(host.config(), address),
-                        oninput: (event) => enterToken(address, event.target.value, false),
-                        onchange: (event) => enterToken(address, event.target.value, true) }),
-                    h('div', { class: 'small mt-2' }, state?.checking ? spinner('Checking the token …')
-                        : state?.result && !state.result.ok ? [h('div', { class: 'text-danger' }, describeGatewayError(state.result.message)),
-                            button('Check again', 'btn-link btn-sm p-0', () => checkToken(address))] : '')]
-                : h('div', { class: 'small' }, h('span', { class: 'text-success' }, 'Token accepted, ' + count + (count === 1 ? ' device' : ' devices') + ' found'),
-                    button('Use another token', 'btn-link btn-sm', () => {
-                        view.retoken.add(address);
-                        draw();
-                        document.getElementById(id)?.focus();
-                    })));
+            tokenField(address, h('div', { class: 'small mt-2' }, state?.checking ? spinner('Checking the token …')
+                : state?.result?.ok ? h('span', { class: 'text-success' }, 'Token accepted, ' + count + (count === 1 ? ' device' : ' devices') + ' found')
+                    : state?.result ? [h('div', { class: 'text-danger' }, describeGatewayError(state.result.message)),
+                        button('Check again', 'btn-link btn-sm p-0', () => checkToken(address))] : '')));
     }
 
     function enterToken(address, value, leaving) {
         const token = value.trim();
         clearTimeout(timers.get(address));
-        if (token === '' && view.retoken.has(address)) {
-            return;
-        }
         if (token === tokenOf(host.config(), address) && resultOf(address)) {
             return;
         }
-        view.retoken.delete(address);
         const own = view;
         const saved = host.update(setToken(host.config(), address, token));
         const check = () => saved.then(() => own === view && checkToken(address));
@@ -313,7 +307,7 @@ export function createConnectionPage(root, host) {
             part.append(h('p', {}, view.found.length + ' gateways found. Choose the ones of this home.'));
         }
         // while adding a gateway, the existing ones are only shown
-        part.append(...used.map((address) => view.adding && view.before.includes(address) ? gatewayRow(address) : h('div', { class: 'used' }, tokenPart(address),
+        part.append(...used.map((address) => view.adding && view.before.includes(address) ? gatewayRow(address, false) : h('div', { class: 'used' }, tokenPart(address),
             button('Remove this gateway', 'btn-link btn-sm text-danger p-0', () => change(removeGateway(host.config(), address))))));
         if (!view.searching) {
             part.append(...moved.map(({ gateway, address }) => h('div', { class: 'line flex-wrap' },
@@ -356,20 +350,29 @@ export function createConnectionPage(root, host) {
         return part;
     }
 
+    /** Changes the Somfy account; the result of an earlier login no longer counts */
+    function enter(values) {
+        const tested = Boolean(view.login);
+        view.login = undefined;
+        const saved = host.update(setAccount(host.config(), values));
+        if (tested) {
+            draw();
+        }
+        return saved;
+    }
+
+    const field = (id, label, input) => h('div', {}, h('label', { class: 'form-label', for: id }, label), input);
+
+    function passwordField() {
+        const id = 'tahoma-password';
+        return field(id, 'Password', secretField('password', view.shown, { id, value: host.config().password ?? host.config().token ?? '',
+            oninput: (event) => enter({ password: event.target.value }) }));
+    }
+
     function account() {
         const config = host.config();
         const service = serviceOf(config);
         const services = CLOUD_SERVICES.includes(service) ? CLOUD_SERVICES : [service, ...CLOUD_SERVICES];
-        const enter = (values) => {
-            const tested = Boolean(view.login);
-            view.login = undefined;
-            const saved = host.update(setAccount(host.config(), values));
-            if (tested) {
-                draw();
-            }
-            return saved;
-        };
-        const field = (id, label, input) => h('div', {}, h('label', { class: 'form-label', for: id }, label), input);
         return section('Somfy account',
             h('div', { class: 'choices mb-3' },
                 field('tahoma-region', 'Region', h('select', { id: 'tahoma-region', class: 'form-select',
@@ -377,8 +380,7 @@ export function createConnectionPage(root, host) {
                 services.map((value) => h('option', { value, selected: value === service, disabled: value === '' }, value === '' ? 'Choose your region' : serviceLabel({ service: value }))))),
                 field('tahoma-mail', 'E-mail address', h('input', { id: 'tahoma-mail', type: 'text', inputmode: 'email', class: 'form-control', autocomplete: 'off',
                     value: config.user ?? '', oninput: (event) => enter({ user: event.target.value.trim() }) })),
-                field('tahoma-password', 'Password', h('input', { id: 'tahoma-password', type: 'password', class: 'form-control',
-                    autocomplete: 'new-password', value: config.password ?? '', oninput: (event) => enter({ password: event.target.value }) }))),
+                passwordField()),
             loginPart());
     }
 
@@ -398,12 +400,27 @@ export function createConnectionPage(root, host) {
             return undefined;
         }
         const config = host.config();
+        const groups = deviceGroups(list);
         return section('Devices for Apple Home',
             h('p', { class: 'text-muted' }, describeDevices(list, config)),
-            h('ul', { class: 'cards' }, list.map((device) => deviceCard(config, device))),
+            groups ? h('ul', { class: 'cards' }, groups.map((group) => deviceGroup(config, group)))
+                : h('ul', { class: 'cards' }, list.map((device) => deviceCard(config, device))),
             h('p', { class: 'hint' }, view.savedAccess
                 ? 'Switching a device off removes it from Apple Home together with its room, scenes and automations. Switched on again, it appears as a new device.'
                 : 'Switch off what should not appear in Apple Home.'));
+    }
+
+    /** All devices of a type, opened with a click (long lists only) */
+    function deviceGroup(config, { uiClass, label, devices: members }) {
+        const id = 'tahoma-group-' + uiClass;
+        const open = view.open[id] === true;
+        return h('li', { class: 'card-row column' + (open ? ' open' : '') },
+            h('button', { type: 'button', class: 'head', id, 'aria-expanded': String(open), onclick: () => {
+                view.open[id] = !open;
+                draw();
+            } }, tile(uiClass), h('span', { class: 'info' }, h('h3', {}, label), h('span', { class: 'sub' }, describeGroup(members, config))),
+            h('span', { class: 'chevron', 'aria-hidden': 'true' })),
+            open && h('ul', { class: 'cards members' }, members.map((device) => deviceCard(config, device))));
     }
 
     function deviceCard(config, device) {
@@ -429,21 +446,24 @@ export function createConnectionPage(root, host) {
                     onchange: (event) => change(setDeviceHidden(host.config(), device, !event.target.checked)) })));
     }
 
-    /** A gateway with the result of its test */
-    function gatewayRow(address) {
+    /** A gateway with the result of its test and its token */
+    function gatewayRow(address, withToken) {
         const state = resultOf(address);
         const pin = pinOf(address);
         const failed = state?.result && !state.result.ok;
         return h('div', { class: 'card-row' }, tile('gateway'), h('div', { class: 'info' },
             h('div', { class: 'name' }, h('h3', {}, 'Gateway ' + (pin ?? address)),
                 state?.checking ? pill('Checking …') : state?.result && pill(failed ? 'Not connected' : 'Connected', failed ? 'bad' : 'ok')),
-            pin && h('div', { class: 'sub' }, address), failed && h('div', { class: 'text-danger small' }, describeGatewayError(state.result.message))));
+            pin && h('div', { class: 'sub' }, address)),
+        failed && !withToken && h('div', { class: 'text-danger small' }, describeGatewayError(state.result.message)),
+        withToken && tokenField(address, failed ? h('div', { class: 'text-danger small mt-2' }, describeGatewayError(state.result.message))
+            : tokenOf(host.config(), address) === '' && h('div', { class: 'text-danger small mt-2' }, 'Enter the token, saving is not possible without it.')));
     }
 
     function overview() {
-        const rows = local() ? h('div', { class: 'cards' }, addresses().map(gatewayRow))
+        const rows = local() ? h('div', { class: 'cards' }, addresses().map((address) => gatewayRow(address, true)))
             : [h('div', { class: 'card-row mb-3' }, tile('cloud'), h('div', { class: 'info' },
-                h('h3', {}, serviceLabel(host.config())), h('div', { class: 'sub' }, host.config().user ?? ''))), loginPart()];
+                h('h3', {}, serviceLabel(host.config())), h('div', { class: 'sub' }, host.config().user ?? '')), h('div', { class: 'token' }, passwordField())), loginPart()];
         const edit = (adding) => {
             view.overview = false;
             view.adding = adding;

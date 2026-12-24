@@ -12,6 +12,7 @@ import { CustomCharacteristics } from './CustomCharacteristics.js';
 import { BLUE, GREY, RESET } from './colors.js';
 import { hapName, isDefaultLabel, isDefaultName } from './hapName.js';
 import { loadKey, reveal } from './secret.js';
+import { withShortPins } from './logPin.js';
 
 
 export let Services: typeof Service;
@@ -55,7 +56,12 @@ export class Platform implements DynamicPlatformPlugin {
     // (that would attach duplicate state listeners)
     private readonly mapped = new Set<string>();
 
-    constructor(public readonly log: Logger, public readonly config: PlatformConfig, public readonly api: API) {
+    public readonly log: Logger;
+
+    constructor(log: Logger, public readonly config: PlatformConfig, public readonly api: API) {
+        // complete gateway PINs only in the debug log
+        log = config['debug'] ? log : withShortPins(log);
+        this.log = log;
         Services = this.api.hap.Service;
         Characteristics = this.api.hap.Characteristic;
         new CustomCharacteristics(this.api.hap);

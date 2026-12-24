@@ -35,6 +35,7 @@ const ICONS = {
     alarm: 'M12 3l7.5 3v5.5c0 4.5-3 7.7-7.5 9.5-4.5-1.8-7.5-5-7.5-9.5V6zM9 12l2.2 2.2L15.2 10',
     lock: 'M6 11h12v9.5H6zM8.5 11V8a3.5 3.5 0 1 1 7 0v3M12 15v2',
     sensor: 'M12 12h.01M8.5 15.5a5 5 0 0 1 0-7M15.5 8.5a5 5 0 0 1 0 7M5.6 18.4a9 9 0 0 1 0-12.8M18.4 5.6a9 9 0 0 1 0 12.8',
+    eye: 'M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
     device: 'M4 7.5l8-4 8 4v9l-8 4-8-4zM4 7.5l8 4 8-4M12 11.5v9',
 };
 const ICON_OF_CLASS = {
@@ -60,6 +61,23 @@ export const tile = (name) => h('span', { class: 'tile' }, icon(ICONS[name] ? na
 
 /** Status as a coloured label: '' (grey), 'ok', 'bad', 'warn' or 'own' (accent) */
 export const pill = (label, kind = '') => h('span', { class: 'pill ' + kind }, label);
+
+/**
+ * Field for a token or password: hidden, an eye button shows it. `shown` (a Set of field IDs) keeps that while the page
+ * is drawn again. `what`: name of the value for the button; `props` like for h().
+ */
+export function secretField(what, shown, props) {
+    const input = h('input', { class: 'form-control', autocomplete: 'new-password', autocapitalize: 'off', spellcheck: 'false', ...props,
+        type: shown.has(props.id) ? 'text' : 'password' });
+    const eye = h('button', { type: 'button', class: 'eye', title: 'Show ' + what, 'aria-label': 'Show ' + what, 'aria-pressed': String(shown.has(props.id)),
+        onclick: () => {
+            const show = !shown.has(props.id);
+            shown[show ? 'add' : 'delete'](props.id);
+            input.type = show ? 'text' : 'password';
+            eye.setAttribute('aria-pressed', String(show));
+        } }, icon('eye'));
+    return h('div', { class: 'secret' }, input, eye);
+}
 
 /** Switch; `props` like for h() */
 export const toggle = (props) => h('input', { type: 'checkbox', role: 'switch', class: 'switch', ...props });

@@ -15,6 +15,8 @@
 | Changes made with a remote are not shown | RTS devices cannot report their state at all. io devices normally report within seconds – see [Device state not updated](#device-state-not-updated-eg-garage-door) |
 | Accessories disappeared after installing this plugin | Both plugins were installed at the same time – restore your backup and follow [Migrating](../README.md#migrating-from-homebridge-tahoma) |
 
+The normal log shows only the last four digits of a gateway PIN (`****-****-9012`). With `"debug": true` it is shown completely.
+
 For a detailed log, set `"debug": true` and restart Homebridge. For a single device, add `"debug": true` to its entry in `devicesConfig` – the log then also shows the commands and states the gateway offers for it.
 
 ## Device state not updated (e.g. garage door)
@@ -27,4 +29,4 @@ To see which commands and states the gateway offers for a device, add `"debug": 
 
 ## Reporting a problem
 
-Please open an issue at <https://github.com/tplnet/homebridge-tahoma/issues> with the Homebridge log (with `"debug": true`) and the device's UI class and widget name shown in the log at startup, e.g. `RollerShutter > PositionableRollerShutter`.
+Please open an issue at <https://github.com/tplnet/homebridge-tahoma/issues> with the Homebridge log (with `"debug": true`) and the device's UI class and widget name shown in the log at startup, e.g. `RollerShutter > PositionableRollerShutter`. Before you post a debug log, black out the gateway PIN (`XXXX-XXXX-XXXX`), which it contains completely.

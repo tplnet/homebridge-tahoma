@@ -280,6 +280,37 @@ export function describeDevices(devices, config) {
         + (unsupported ? ', ' + unsupported + ' not supported yet' : '');
 }
 
+const GROUP_LABELS = {
+    RollerShutter: 'Roller shutters', Shutter: 'Shutters', SwingingShutter: 'Swinging shutters', AdjustableSlatsRollerShutter: 'Roller shutters with slats',
+    VenetianBlind: 'Venetian blinds', ExteriorVenetianBlind: 'Exterior blinds', Screen: 'Screens', ExteriorScreen: 'Exterior screens', Curtain: 'Curtains',
+    Window: 'Windows', Awning: 'Awnings', Pergola: 'Pergolas', GarageDoor: 'Garage doors', Gate: 'Gates', Light: 'Lights', OnOff: 'Switches',
+    HeatingSystem: 'Heating', WaterHeatingSystem: 'Water heating', ExteriorHeatingSystem: 'Exterior heating', Alarm: 'Alarm systems', Siren: 'Sirens',
+    DoorLock: 'Door locks',
+};
+const MAX_FLAT_LIST = 8;
+
+/**
+ * The devices grouped by type, the largest group first; undefined if the list is short enough without groups. Without
+ * a label of its own a type is called as in the log (e.g. "TemperatureSensor").
+ */
+export function deviceGroups(devices) {
+    const groups = new Map();
+    for (const device of devices) {
+        groups.set(device.uiClass, [...groups.get(device.uiClass) ?? [], device]);
+    }
+    return devices.length <= MAX_FLAT_LIST || groups.size < 2 ? undefined : [...groups]
+        .map(([uiClass, members]) => ({ uiClass, label: GROUP_LABELS[uiClass] ?? uiClass, devices: members }))
+        .sort((a, b) => b.devices.length - a.devices.length || a.label.localeCompare(b.label));
+}
+
+/** One line about a group, e.g. "16 devices, 1 hidden" */
+export function describeGroup(devices, config) {
+    const hidden = devices.filter((device) => hiddenBy(config, device)).length;
+    const unsupported = devices.filter((device) => !hiddenBy(config, device) && device.supported === false).length;
+    return devices.length + (devices.length === 1 ? ' device' : ' devices') + (hidden ? ', ' + hidden + ' hidden' : '')
+        + (unsupported ? ', ' + unsupported + ' not supported yet' : '');
+}
+
 /** Link to the device report on GitHub with the device type filled in (no names, no gateway PIN) */
 export function deviceReportUrl(device) {
     return 'https://github.com/tplnet/homebridge-tahoma/issues/new?template=2_device_report.yml&type='

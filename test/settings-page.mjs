@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeGatewayError, describeDevices, combineDevices, isGatewayAddress, tokenOf, setToken,
     removeGateway, moveGateway, switchAccess, setAccount,
-    newConfigName, addConfiguration, removeAt, configProblems, isUntouched, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys, withGatewayPins,
+    newConfigName, addConfiguration, removeAt, configProblems, isUntouched, deviceGroups, describeGroup, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys, withGatewayPins,
     deviceReportUrl } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
 
@@ -193,6 +193,16 @@ check('device list: unticking adds the TaHoma name, ticking removes the device\'
     assert.equal(setDeviceHidden(hidden, shutter, true), hidden, 'not added twice');
     assert.deepEqual(setDeviceHidden(hidden, shutter, false).exclude, ['Garage']);
     assert.deepEqual(setDeviceHidden({ exclude: ['"Garage", "Büro kl"', 'io'] }, shutter, false).exclude, ['Garage', 'io']);
+});
+check('device list: a long list is grouped by type, the largest group first', () => {
+    const device = (label, uiClass, supported) => ({ label, name: label, uiClass, widget: 'X', controllableName: 'io:X', protocol: 'io', supported });
+    const list = [device('Garage', 'GarageDoor'), device('Sensor', 'SomeSensor', false), ...Array.from({ length: 7 }, (_, i) => device('S' + i, 'RollerShutter'))];
+    assert.equal(deviceGroups(list.slice(0, 8)), undefined, 'short list');
+    assert.equal(deviceGroups(Array.from({ length: 20 }, (_, i) => device('S' + i, 'RollerShutter'))), undefined, 'one type only');
+    const groups = deviceGroups(list);
+    assert.deepEqual(groups.map((group) => [group.label, group.devices.length]), [['Roller shutters', 7], ['Garage doors', 1], ['SomeSensor', 1]]);
+    assert.equal(describeGroup(groups[0].devices, { exclude: ['S1', 'S2'] }), '7 devices, 2 hidden');
+    assert.equal(describeGroup(groups[2].devices, {}), '1 device, 1 not supported yet');
 });
 check('device list: a device type without support is counted separately and can be reported without names or PIN', () => {
     const unknown = { id: 'c', label: 'Mein Gerät', name: 'Mein Gerät', uiClass: 'NewClass', widget: 'NewWidget',
