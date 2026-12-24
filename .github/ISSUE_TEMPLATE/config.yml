@@ -6,9 +6,9 @@ contact_links:
   - name: Troubleshooting
     url: https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md
     about: Common log messages and how to solve them.
-  - name: Cozytouch, Hi Kumo, Flexom, Energeasy
+  - name: Cozytouch, Hi Kumo, Flexom, Energeasy cloud
     url: https://github.com/tplnet/homebridge-tahoma#somfy-tahoma-only-version-3
-    about: Version 3 supports Somfy TaHoma only – for these services use version 2.x or the original homebridge-tahoma.
+    about: Version 3 does not support these services – use version 2.x or the original homebridge-tahoma. Energeasy Connect V2 or newer works with the local API.
   - name: Local API (Somfy TaHoma Developer Mode)
     url: https://github.com/Somfy-Developer/Somfy-TaHoma-Developer-Mode
     about: Activate Developer Mode and generate a token in the TaHoma app.

@@ -214,7 +214,7 @@ export function createConnectionPage(root, host) {
         return section('How should Homebridge reach your TaHoma?',
             h('div', { class: 'choices' },
                 option('local', 'Directly in your home network',
-                    'Local API, recommended. For TaHoma and TaHoma Switch. Fast, works without internet.'),
+                    'Local API, recommended. For TaHoma, TaHoma Switch and Rexel Energeasy Connect. Fast, works without internet.'),
                 option('cloud', 'Via the Somfy cloud', 'With your Somfy account. Also for Connexoon and for a second home.')),
             view.savedAccess && view.savedAccess !== access && h('div', { class: 'message warn', role: 'alert' },
                 'Local API and Somfy cloud use different device IDs. After this change Apple Home sees all devices as new ones: '
@@ -237,7 +237,9 @@ export function createConnectionPage(root, host) {
                 h('ol', { class: 'small mt-2 mb-0' },
                     h('li', {}, 'Open the TaHoma by Somfy app and go to the parameters of your gateway.'),
                     h('li', {}, 'Tap the gateway PIN 7 times quickly and accept the terms.'),
-                    h('li', {}, 'Create a token and copy it. It is shown only once.'))));
+                    h('li', {}, 'Create a token and copy it. It is shown only once.')),
+                h('p', { class: 'small mt-2 mb-0' }, 'Rexel Energeasy Connect (V2 or newer): create the token in the Energeasy Connect app: Settings → My home → Maintenance → '
+                    + 'your gateway → Local API.')));
     }
 
     /** Token of a gateway: always shown (hidden behind dots), a new one is checked as soon as it is entered */
