@@ -29,6 +29,9 @@ export default class RollerShutter extends Mapper {
     protected lowSpeed!: boolean | string;
     protected lowSpeedSupported = false;
 
+    /** Last position requested in Apple Home, until the device is moved in another way */
+    protected requestedPosition: number | undefined;
+
     protected cancelTimeout: NodeJS.Timeout | null = null;
 
     protected applyConfig(config: DeviceConfig) {
@@ -127,6 +130,7 @@ export default class RollerShutter extends Mapper {
     * HomeKit '100' (Open) => 0% Closure
     **/
     async setTargetPosition(value: number) {
+        this.requestedPosition = value;
         if (this.cancelTimeout !== null) {
             clearTimeout(this.cancelTimeout);
         }
@@ -243,12 +247,31 @@ export default class RollerShutter extends Mapper {
         this.currentPosition?.updateValue(position);
     }
 
+    /**
+     * Show the position of a device that does not report its target position, while no command of its own is running.
+     * The target follows the position as shown, not as reported: otherwise a shutter closed to 99 % is closed with a
+     * target of 1 % and never shows as closed. Close to the position requested in Apple Home it is shown as requested;
+     * otherwise (e.g. remote control) an end position reported slightly off counts as fully open / closed.
+     */
+    protected updateIdlePosition(position: number) {
+        const tolerance = RollerShutter.POSITION_TOLERANCE;
+        if (this.requestedPosition !== undefined && Math.abs(position - this.requestedPosition) <= tolerance) {
+            position = this.requestedPosition;
+        } else {
+            this.requestedPosition = undefined; // moved in another way since then
+            position = position <= tolerance ? 0 : position >= 100 - tolerance ? 100 : position;
+        }
+        this.targetPosition?.updateValue(position);
+        this.currentPosition?.updateValue(position);
+    }
+
     protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:ClosureState':
-                this.updateCurrentPosition(this.reversedValue(value));
                 if (!this.device.hasState('core:TargetClosureState') && this.isIdle) {
-                    this.targetPosition?.updateValue(this.reversedValue(value));
+                    this.updateIdlePosition(this.reversedValue(value));
+                } else {
+                    this.updateCurrentPosition(this.reversedValue(value));
                 }
                 break;
             case 'core:TargetClosureState':

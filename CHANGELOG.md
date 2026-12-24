@@ -1,3 +1,9 @@
+## 3.2.3-rc.2 (2026-12-24)
+
+### Fixed
+
+- **A roller shutter that is fully closed no longer stays at 1 % in Apple Home.** Some motors report the end position slightly off (e.g. 99 % closed) and do not report their target position, for example Profalux Zigbee shutters. Apple Home then showed them as opening, and as 1 % open after a restart. They are now shown as closed (or fully open) if the difference is 3 % at most, also after using the remote control. Other positions are shown as you chose them in Apple Home, even if the motor reports a slightly different value. The same applies to awnings, pergolas and other devices without a target position; devices that report it (most Somfy io motors) are shown as before. Technical: `updateIdlePosition` in `RollerShutter.ts`, new cases in `test/mappers.mjs` (#17)
+
 ## 3.2.3-rc.1 (2026-12-23)
 
 New plugin settings with a guided connection and a card for each device, and garage doors and gates that show their real state in Apple Home. Your configuration stays as it is. Release candidate with the same code as beta.7, tested as 3.2.3-beta.1 to beta.7 in a separate test Homebridge with a real TaHoma (24 devices: roller shutters, awnings, lights, garage door), except the changes for venetian blinds.

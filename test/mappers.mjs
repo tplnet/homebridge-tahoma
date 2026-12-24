@@ -213,6 +213,72 @@ await check('venetian blind without feedback (RTS): open / close / my, "reverse"
         }
     }
 });
+// Motors without core:TargetClosureState that report an end position slightly off (e.g. 99 % closed)
+{
+    const setupShutter = (uiClass = 'RollerShutter', widget = 'PositionableRollerShutter', start = 0, extra = []) =>
+        setup(uiClass, widget, ['setClosure', 'open', 'close', 'stop'], [['core:ClosureState', start], ...extra], 'zigbee:TestComponent');
+    const report = async (device, value, name = 'core:ClosureState') => {
+        device.updateStates([{ name, type: 1, value }]);
+        await new Promise((r) => setTimeout(r, 150));
+    };
+    /** Command from Apple Home that the gateway reports as completed before the position arrives */
+    const request = async (accessory, target) => {
+        const execute = platform.executeAction;
+        let action;
+        platform.executeAction = (label, newAction) => {
+            action = newAction;
+            return execute(label, newAction);
+        };
+        try {
+            await set(accessory, S.WindowCovering, C.TargetPosition, target);
+        } finally {
+            platform.executeAction = execute;
+        }
+        action.emit('update', 'IN_PROGRESS');
+        action.emit('update', 'COMPLETED');
+    };
+    const shown = (accessory) => [C.CurrentPosition, C.TargetPosition].map((c) => accessory.getService(S.WindowCovering).getCharacteristic(c).value);
+    for (const [label, target, reported] of [['closed', 0, 99], ['open', 100, 2], ['40 %', 40, 61]]) {
+        await check(`roller shutter without target state: ${label} requested, ${reported} reported after the end → shown as requested`, async () => {
+            const { accessory, device } = await setupShutter('RollerShutter', 'PositionableRollerShutter', target === 100 ? 100 : 0);
+            await request(accessory, target);
+            await report(device, reported);
+            assert.deepEqual(shown(accessory), [target, target]);
+        });
+    }
+    await check('roller shutter without target state: moved with the remote control → end positions as open / closed, others as reported', async () => {
+        const { accessory, device } = await setupShutter();
+        for (const [reported, position] of [[99, 0], [50, 50], [4, 96], [3, 100], [90, 10], [96, 4], [98, 0], [95, 5], [93, 7]]) {
+            await report(device, reported);
+            assert.deepEqual(shown(accessory), [position, position], `reported ${reported}`);
+        }
+    });
+    await check('roller shutter without target state: 2 % requested → stays 2 %', async () => {
+        const { accessory, device } = await setupShutter();
+        await request(accessory, 2);
+        await report(device, 98);
+        assert.deepEqual(shown(accessory), [2, 2]);
+    });
+    await check('roller shutter without target state: 99 reported at the start → closed', async () => {
+        const { accessory } = await setupShutter('RollerShutter', 'PositionableRollerShutter', 99);
+        assert.deepEqual(shown(accessory), [0, 0]);
+    });
+    await check('roller shutter with target state: position as before', async () => {
+        const { accessory, device } = await setupShutter('RollerShutter', 'PositionableRollerShutter', 0, [['core:TargetClosureState', 0]]);
+        await report(device, 100, 'core:TargetClosureState');
+        await report(device, 98);
+        assert.deepEqual(shown(accessory), [0, 0]);
+        await report(device, 95, 'core:TargetClosureState');
+        await report(device, 90);
+        assert.deepEqual(shown(accessory), [10, 5]);
+    });
+    await check('awning without target state: 99 reported for 100 → shown as requested', async () => {
+        const { accessory, device } = await setup('Awning', 'PositionableHorizontalAwning', ['setDeployment', 'stop'], [['core:ClosureState', 0]]);
+        await request(accessory, 100);
+        await report(device, 99);
+        assert.deepEqual(shown(accessory), [100, 100]);
+    });
+}
 await check('a device without a command of its own stays idle while another device moves', async () => {
     const { accessory, device } = await setup('RollerShutter', 'PositionableRollerShutter', ['setClosure'], [['core:ClosureState', 0]]);
     platform.client.executionPool['exec-of-another-device'] = {};

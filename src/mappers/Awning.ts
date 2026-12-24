@@ -38,15 +38,17 @@ export default class Awning extends RollerShutter {
     protected onStateChanged(name: string, value: StateValue) {
         switch(name) {
             case 'core:DeploymentState':
-                this.updateCurrentPosition(this.reversedValue(value));
-                if(!this.device.hasState('core:TargetClosureState')) {
-                    this.targetPosition?.updateValue(this.reversedValue(value));
+                if (!this.device.hasState('core:TargetClosureState')) {
+                    this.updateIdlePosition(this.reversedValue(value));
+                } else {
+                    this.updateCurrentPosition(this.reversedValue(value));
                 }
                 break;
             case 'core:ClosureState':
-                this.updateCurrentPosition(this.reversedValue(value));
-                if(!this.device.hasState('core:TargetClosureState')) {
-                    this.targetPosition?.updateValue(this.reversedValue(value));
+                if (!this.device.hasState('core:TargetClosureState')) {
+                    this.updateIdlePosition(this.reversedValue(value));
+                } else {
+                    this.updateCurrentPosition(this.reversedValue(value));
                 }
                 break;
             case 'core:TargetClosureState':
