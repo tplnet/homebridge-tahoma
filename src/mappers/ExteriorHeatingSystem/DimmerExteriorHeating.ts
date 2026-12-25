@@ -30,7 +30,7 @@ export default class DimmerExteriorHeating extends ExteriorHeatingSystem {
         });
     }
 
-    protected onStateChanged(name: string, value: StateValue): boolean {
+    protected onStateChanged(name: string, value: StateValue) {
         value = 100 - value;
         switch (name) {
             case 'core:LevelState':
@@ -38,6 +38,5 @@ export default class DimmerExteriorHeating extends ExteriorHeatingSystem {
                 this.on?.updateValue(value === 0 ? 0 : 1);
                 break;
         }
-        return false;
     }
 }

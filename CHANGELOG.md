@@ -1,3 +1,17 @@
+## 3.2.4-beta.3 (2026-12-25)
+
+More small fixes for heating and water heating, found with automatic tests for the remaining device types. The maintainer has none of these devices: tested with simulated devices only. Roller shutters, awnings, garage doors, gates and lights are not changed.
+
+### Fixed
+
+- **Heating: a command that fails no longer shows a wrong mode in Apple Home.** Before, the mode changed to *Heat* or *Cool* although the heating was still in automatic mode. It now stays as it was. Applies to all thermostats and water heaters
+- **Water heating (Atlantic Pass APC):** in eco mode, a new temperature changed the comfort temperature instead of the eco temperature shown
+- **Heating zones (Atlantic Pass APC):** a temporary temperature changed elsewhere is shown right away
+- **Water heater *AtlanticDomesticHotWaterProductionV2_SPLIT*:** absence and boost switched on elsewhere are shown. Before, this needed a restart
+- **Exterior heating:** the switch in Apple Home follows the device, e.g. after using the remote control
+
+Technical: `Device.updateStates` also hands on changed states of the type object; new cases in `test/mappers.mjs` for Atlantic heaters, towel dryer, Pass APC, Somfy heating interface, water tank and exterior heating.
+
 ## 3.2.4-beta.2 (2026-12-25)
 
 Small fixes for sensors, heating and alarm systems, found while writing automatic tests for these device types. The maintainer has none of these devices: the fixes are tested with simulated devices only. Roller shutters, awnings, garage doors, gates and lights are not changed.

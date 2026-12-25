@@ -40,7 +40,8 @@ export default class AtlanticPassAPCDHW extends WaterHeatingSystem {
     }
 
     protected getTargetTemperatureCommands(value: CharacteristicValue): Command | Array<Command> {
-        if (this.targetState?.value === Characteristics.TargetHeatingCoolingState.COOL) {
+        // eco: the eco temperature is shown (see computeStates)
+        if (this.currentState?.value === Characteristics.CurrentHeatingCoolingState.COOL) {
             return new Command('setEcoTargetDHWTemperature', value);
         } else {
             return new Command('setComfortTargetDHWTemperature', value);

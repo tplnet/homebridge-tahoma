@@ -533,6 +533,162 @@ await check('water heater (Atlantic io): away → off, back on ends the absence'
     assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.AUTO), [['setAbsenceMode', 'off'], ['setDHWMode', 'autoMode']]);
 });
 
+// Custom characteristics of the thermostats (shown e.g. in the Eve app)
+const custom = (accessory, name) => accessory.getService(S.Thermostat).characteristics.find((c) => c.displayName === name);
+const change = async (characteristic, newValue) => {
+    sent = [];
+    await characteristic.handleSetRequest(newValue).catch(() => {});
+    await new Promise((r) => setTimeout(r, 300));
+    return sent;
+};
+await check('heating: failed mode command → mode as before, not the heating state', async () => {
+    const { accessory } = await setup('HeatingSystem', 'SomfyThermostat', ['setDerogation', 'exitDerogation'],
+        [['core:DerogationActivationState', 'inactive'], ['somfythermostat:HeatingModeState', 'sleepingMode'], ['core:TargetTemperatureState', 16]]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.COOL, 16]);
+    const execute = platform.executeAction;
+    let action;
+    platform.executeAction = (label, newAction) => {
+        action = newAction;
+        return execute(label, newAction);
+    };
+    try {
+        await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.OFF);
+    } finally {
+        platform.executeAction = execute;
+    }
+    action.emit('update', 'FAILED', { failureType: 'TEST' });
+    assert.equal(value(accessory, S.Thermostat, C.TargetHeatingCoolingState), HEATING.AUTO);
+});
+await check('Somfy heating interface (floor heating): modes and temperature', async () => {
+    const { accessory, device } = await setup('HeatingSystem', 'SomfyHeatingTemperatureInterface',
+        ['setOnOff', 'setOperatingMode', 'setActiveMode', 'setManuAndSetPointModes', 'setComfortTemperature', 'setEcoTemperature'],
+        [['core:OnOffState', 'on'], ['ovp:HeatingTemperatureInterfaceOperatingModeState', 'heating'], ['ovp:HeatingTemperatureInterfaceSetPointModeState', 'comfort'],
+            ['core:TargetTemperatureState', 21]]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory), [HEATING.HEAT, HEATING.HEAT, 21]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 22), [['setComfortTemperature', 22]]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.COOL), [['setOnOff', 'on'], ['setOperatingMode', 'cooling']]);
+    await report(device, { 'ovp:HeatingTemperatureInterfaceSetPointModeState': 'eco' });
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 18), [['setEcoTemperature', 18]]);
+    assert.deepEqual(await change(custom(accessory, 'Prog'), true), [['setActiveMode', 'auto']]);
+});
+await check('electric heater with thermostat (Atlantic): modes, program and temperature', async () => {
+    const { accessory, device } = await setup('HeatingSystem', 'AtlanticElectricalHeaterWithAdjustableTemperatureSetpoint',
+        ['setOperatingMode', 'setTargetTemperature', 'setDerogatedTargetTemperature'],
+        [['core:OperatingModeState', 'basic'], ['io:TargetHeatingLevelState', 'comfort'], ['io:EffectiveTemperatureSetpointState', 20], ['core:TargetTemperatureState', 20]]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.HEAT, 20]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 21), [['setTargetTemperature', 21]]);
+    await report(device, { 'core:OperatingModeState': 'internal', 'io:TargetHeatingLevelState': 'eco', 'io:EffectiveTemperatureSetpointState': 17 }, COMPUTED);
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.COOL, 17]);
+    assert.equal(custom(accessory, 'Prog').value, true);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 19), [['setDerogatedTargetTemperature', 19]]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.OFF), [['setOperatingMode', 'standby']]);
+});
+await check('towel dryer (Atlantic): modes, boost and drying', async () => {
+    const { accessory, device } = await setup('HeatingSystem', 'AtlanticElectricalTowelDryer', ['setTowelDryerOperatingMode', 'setTargetTemperature',
+        'setDerogatedTargetTemperature', 'setTowelDryerTemporaryState', 'setTowelDryerBoostModeDuration', 'setDryingDuration'],
+    [['core:OperatingModeState', 'external'], ['io:TargetHeatingLevelState', 'comfort'], ['core:ComfortRoomTemperatureState', 21], ['core:EcoRoomTemperatureState', 3],
+        ['io:TowelDryerTemporaryStateState', 'permanentHeating']]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.HEAT, 21]);
+    const [boost, drying] = ['boost', 'drying'].map((name) => accessory.getServiceById(S.Switch, name).getCharacteristic(C.On));
+    assert.deepEqual(await change(boost, true), [['setTowelDryerTemporaryState', 'boost'], ['setTowelDryerBoostModeDuration', 10]]);
+    assert.deepEqual(await change(drying, true), [['setTowelDryerTemporaryState', 'drying'], ['setDryingDuration', 60]]);
+    await report(device, { 'io:TowelDryerTemporaryStateState': 'drying' });
+    assert.deepEqual([boost.value, drying.value], [false, true]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.OFF), [['setTowelDryerOperatingMode', 'standby']]);
+});
+await check('Atlantic Pass APC: heat pump and boiler on / off', async () => {
+    const pump = await setup('HeatingSystem', 'AtlanticPassAPCHeatPump', ['setPassAPCOperatingMode'], [['io:PassAPCOperatingModeState', 'cooling']]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(pump.accessory).slice(0, 2), [HEATING.COOL, HEATING.COOL]);
+    assert.deepEqual(await set(pump.accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.OFF), [['setPassAPCOperatingMode', 'stop']]);
+    const boiler = await setup('HeatingSystem', 'AtlanticPassAPCBoiler', ['setPassAPCOperatingMode'], [['io:PassAPCOperatingModeState', 'heating']]);
+    assert.equal(value(boiler.accessory, S.Switch, C.On), true);
+    assert.deepEqual(await set(boiler.accessory, S.Switch, C.On, false), [['setPassAPCOperatingMode', 'stop']]);
+});
+await check('Atlantic Pass APC zone control: automatic change between heating and cooling', async () => {
+    const { accessory, device } = await setup('HeatingSystem', 'AtlanticPassAPCZoneControl', ['setPassAPCOperatingMode', 'setHeatingCoolingAutoSwitch'],
+        [['io:PassAPCOperatingModeState', 'heating'], ['core:HeatingCoolingAutoSwitchState', 'on']]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory).slice(0, 2), [HEATING.AUTO, HEATING.HEAT]);
+    await report(device, { 'core:HeatingCoolingAutoSwitchState': 'off' }, COMPUTED);
+    assert.deepEqual(thermostat(accessory).slice(0, 2), [HEATING.HEAT, HEATING.HEAT]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.COOL),
+        [['setPassAPCOperatingMode', 'cooling'], ['setHeatingCoolingAutoSwitch', 'off']]);
+});
+await check('Atlantic Pass APC heating zone: modes, program and derogation', async () => {
+    const { accessory, device } = await setup('HeatingSystem', 'AtlanticPassAPCHeatingZone', ['setHeatingOnOffState', 'setPassAPCHeatingMode'],
+        [['core:HeatingOnOffState', 'on'], ['io:PassAPCHeatingModeState', 'eco'], ['io:PassAPCHeatingProfileState', 'eco'], ['core:TargetTemperatureState', 17],
+            ['core:ComfortHeatingTargetTemperatureState', 20], ['core:EcoHeatingTargetTemperatureState', 17], ['core:DerogatedTargetTemperatureState', 22]]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.COOL, 17]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 18), [['setEcoHeatingTargetTemperature', 18]]);
+    await report(device, { 'io:PassAPCHeatingModeState': 'internalScheduling', 'io:PassAPCHeatingProfileState': 'derogation' }, COMPUTED);
+    assert.equal(value(accessory, S.Thermostat, C.TargetTemperature), 22);
+    await report(device, { 'core:DerogatedTargetTemperatureState': 23 }, COMPUTED);
+    assert.equal(value(accessory, S.Thermostat, C.TargetTemperature), 23);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 21),
+        [['setDerogatedTargetTemperature', 21], ['setDerogationTime', 1], ['setDerogationOnOffState', 'on']]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.OFF), [['setHeatingOnOffState', 'off']]);
+});
+await check('Atlantic Pass APC heating and cooling zone: follows the mode of its main device', async () => {
+    const { accessory, device } = await setup('HeatingSystem', 'AtlanticPassAPCHeatingAndCoolingZone', ['setHeatingTargetTemperature', 'setCoolingTargetTemperature'],
+        [['core:HeatingOnOffState', 'on'], ['core:CoolingOnOffState', 'off'], ['io:PassAPCHeatingModeState', 'manu'], ['io:PassAPCCoolingModeState', 'manu'],
+            ['core:HeatingTargetTemperatureState', 21], ['core:CoolingTargetTemperatureState', 25], ['core:TargetTemperatureState', 21], ['core:TemperatureState', 19]]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.HEAT, 21]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 22), [['setHeatingTargetTemperature', 22]]);
+    device.parent = { get: () => 'cooling' };
+    await report(device, { 'core:CoolingOnOffState': 'on' }, COMPUTED);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 24), [['setCoolingTargetTemperature', 24]]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.OFF), [['setCoolingOnOffState', 'off']]);
+});
+await check('Atlantic Pass APC water heating: the temperature shown is the one that is changed', async () => {
+    const { accessory, device } = await setup('WaterHeatingSystem', 'AtlanticPassAPCDHW', ['setBoostOnOffState'], [['core:DHWOnOffState', 'on'],
+        ['io:PassAPCDHWModeState', 'comfort'], ['core:ComfortTargetDHWTemperatureState', 55], ['core:EcoTargetDHWTemperatureState', 45], ['core:TargetDHWTemperatureState', 55]]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.HEAT, 55]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 56), [['setComfortTargetDHWTemperature', 56]]);
+    await report(device, { 'io:PassAPCDHWModeState': 'eco' }, COMPUTED);
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.COOL, 45]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 46), [['setEcoTargetDHWTemperature', 46]]);
+});
+await check('water heater V2 split (Atlantic): absence and boost are followed', async () => {
+    const { accessory, device } = await setup('WaterHeatingSystem', 'DomesticHotWaterProduction', ['setDHWMode', 'setCurrentOperatingMode', 'setTargetTemperature'],
+        [['io:DHWModeState', 'autoMode'], ['core:TargetTemperatureState', 54.5], ['io:MiddleWaterTemperatureState', 47], ['io:PowerHeatPumpState', 400], ['io:PowerHeatElectricalState', 0],
+            ['core:OperatingModeState', { relaunch: 'off', absence: 'off' }]], 'io:AtlanticDomesticHotWaterProductionV2_SPLIT_IOComponent');
+    device.states.find((state) => state.name === 'core:OperatingModeState').type = 11; // object
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.HEAT, 54]); // in steps of 2 °C
+    const boost = accessory.getServiceById(S.Switch, 'boost').getCharacteristic(C.On);
+    device.updateStates([{ name: 'core:OperatingModeState', type: 11, value: { relaunch: 'on', absence: 'off' } }]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.equal(boost.value, true);
+    device.updateStates([{ name: 'core:OperatingModeState', type: 11, value: { relaunch: 'off', absence: 'on' } }]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory).slice(0, 2), [HEATING.OFF, HEATING.OFF]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 52), [['setTargetTemperature', 52]]);
+});
+await check('water tank and exterior heating: switch follows the device', async () => {
+    const tank = await setup('WaterHeatingSystem', 'DomesticHotWaterTank', ['setForceHeating'], [['io:ForceHeatingState', 'off']]);
+    await report(tank.device, { 'io:ForceHeatingState': 'on' });
+    const force = tank.accessory.getServiceById(S.Switch, 'boost').getCharacteristic(C.On);
+    assert.equal(force.value, true);
+    assert.deepEqual(await change(force, false), [['setForceHeating', 'off']]);
+    const exterior = await setup('ExteriorHeatingSystem', 'ExteriorHeating', ['on', 'off'], [['core:OnOffState', 'off']]);
+    assert.deepEqual(await set(exterior.accessory, S.Switch, C.On, true), [['on']]);
+    await report(exterior.device, { 'core:OnOffState': 'on' });
+    assert.equal(value(exterior.accessory, S.Switch, C.On), true);
+    await report(exterior.device, { 'core:OnOffState': 'off' });
+    assert.equal(value(exterior.accessory, S.Switch, C.On), false);
+    const dimmer = await setup('ExteriorHeatingSystem', 'DimmerExteriorHeating', ['on', 'off', 'setLevel'], [['core:LevelState', 100]]);
+    assert.equal(value(dimmer.accessory, S.Lightbulb, C.On), false);
+    assert.deepEqual(await set(dimmer.accessory, S.Lightbulb, C.Brightness, 30), [['setLevel', 70]]);
+});
+
 const ARMED = C.SecuritySystemTargetState;
 const alarm = (accessory) => [C.SecuritySystemTargetState, C.SecuritySystemCurrentState].map((characteristic) => value(accessory, S.SecuritySystem, characteristic));
 await check('alarm system with zones: armed zones are never shown as disarmed', async () => {

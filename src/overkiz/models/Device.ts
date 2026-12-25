@@ -158,8 +158,12 @@ export default class Device extends EventEmitter {
         for (const newState of states) {
             const state = this.getState(newState.name);
             if (state) {
-                // Ignore state type 10 and 11 (object and array of object)
-                if (state.type !== 10 && state.type !== 11 && state.value !== newState.value) {
+                // State type 10 and 11 (object and array of objects): a new object each time, so the content is compared;
+                // anything else than an object (e.g. its text) is ignored
+                const changed = state.type === 10 || state.type === 11
+                    ? typeof newState.value === 'object' && JSON.stringify(state.value) !== JSON.stringify(newState.value)
+                    : state.value !== newState.value;
+                if (changed) {
                     state.value = newState.value;
                     this.pendingUpdate.set(newState.name, newState);
                 }

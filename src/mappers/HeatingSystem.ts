@@ -113,6 +113,7 @@ export default class HeatingSystem extends Mapper {
         if (value === this.targetState?.value) {
             return;
         }
+        const previous = this.targetState?.value ?? undefined;
         const action = await this.executeCommands(this.getTargetStateCommands(value));
         action.on('update', (state) => {
             switch (state) {
@@ -122,8 +123,9 @@ export default class HeatingSystem extends Mapper {
                     }
                     break;
                 case ExecutionState.FAILED:
-                    if (this.currentState) {
-                        this.targetState?.updateValue(this.currentState.value);
+                    // not the current state: heating in the mode "auto" is shown as "heat" or "cool" there
+                    if (previous !== undefined) {
+                        this.targetState?.updateValue(previous);
                     }
                     break;
             }

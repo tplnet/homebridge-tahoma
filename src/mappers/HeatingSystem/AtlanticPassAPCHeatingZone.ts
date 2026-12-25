@@ -65,6 +65,7 @@ export default class AtlanticPassAPCHeatingZone extends HeatingSystem {
             case 'io:PassAPCHeatingProfileState':
             case 'core:ComfortHeatingTargetTemperatureState':
             case 'core:EcoHeatingTargetTemperatureState':
+            case 'core:DerogatedTargetTemperatureState':
                 this.postpone(this.computeStates);
                 break;
             default:
