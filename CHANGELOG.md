@@ -1,9 +1,14 @@
 ## 3.2.4-beta.3 (2026-12-25)
 
-More small fixes for heating and water heating, found with automatic tests for the remaining device types. The maintainer has none of these devices: tested with simulated devices only. Roller shutters, awnings, garage doors, gates and lights are not changed.
+Apple Home shows the real state again when a command did not get through. This also concerns roller shutters, awnings and lights. In addition small fixes for heating and water heating, found with automatic tests for the remaining device types; the maintainer has none of these devices, they are tested with simulated devices only.
 
 ### Fixed
 
+- **Lights and switches no longer stay on in Apple Home when the command did not get through.** After a command that failed or timed out, Apple Home shows the state the gateway reports again. The same applies to the brightness
+- **Roller shutters, awnings and blinds no longer stay at "Opening" or "Closing"** when a movement failed or timed out: the position where the device stopped is shown
+- **Blinds with *Driven by a roller shutter motor*** moved back in the wrong direction after a movement, e.g. nearly open after closing. They now move back by 2 % at positions in between only, and stay closed when you close them. Not tested with a real blind
+- **Window handles:** low battery and fault are shown (not tested with a real device)
+- **Light sensors in complete darkness and new water heaters** no longer write a warning (*illegal value*) to the log
 - **Heating: a command that fails no longer shows a wrong mode in Apple Home.** Before, the mode changed to *Heat* or *Cool* although the heating was still in automatic mode. It now stays as it was. Applies to all thermostats and water heaters
 - **Water heating (Atlantic Pass APC):** in eco mode, a new temperature changed the comfort temperature instead of the eco temperature shown
 - **Heating zones (Atlantic Pass APC):** a temporary temperature changed elsewhere is shown right away
@@ -14,7 +19,7 @@ More small fixes for heating and water heating, found with automatic tests for t
 
 - **README and settings: limited support instead of "Somfy TaHoma only".** The focus stays on Somfy TaHoma. Compatible devices of other brands on the gateway and Rexel Energeasy Connect (local API) get limited support, the clouds of Cozytouch, Hi Kumo, Flexom and Energeasy remain unavailable in version 3
 
-Technical: `Device.updateStates` also hands on changed states of the type object; new cases in `test/mappers.mjs` for Atlantic heaters, towel dryer, Pass APC, Somfy heating interface, water tank and exterior heating.
+Technical: the gateway only sends changed states, so none followed; `Mapper.onNotFinished` restores what the gateway reports, a command replaced by a newer one is ignored. `Device.updateStates` also hands on changed states of the type object; new cases in `test/mappers.mjs` for Atlantic heaters, towel dryer, Pass APC, Somfy heating interface, water tank and exterior heating.
 
 ## 3.2.4-beta.2 (2026-12-25)
 

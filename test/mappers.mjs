@@ -44,11 +44,18 @@ async function setup(uiClass, widgetName, commands, states = [], controllableNam
     new MapperClass(platform, accessory, device).build();
     return { MapperClass, accessory, device };
 }
+/** Waits until the command has been sent (after debounce and batching: 0.8 s at most) */
+async function until(condition) {
+    for (let waited = 0; waited < 800 && !condition(); waited += 20) {
+        await new Promise((r) => setTimeout(r, 20));
+    }
+    await new Promise((r) => setTimeout(r, 20));
+}
 /** Set a characteristic as Apple Home does and return the commands sent (after debounce and batching) */
 async function set(accessory, service, characteristic, value) {
     sent = [];
     await accessory.getService(service).getCharacteristic(characteristic).handleSetRequest(value).catch(() => {});
-    await new Promise((r) => setTimeout(r, 800));
+    await until(() => sent.length > 0);
     return sent;
 }
 let failed = 0;
@@ -710,6 +717,137 @@ await check('alarm system of the TaHoma box: modes', async () => {
     await report(device, { 'internal:CurrentAlarmModeState': 'total' });
     assert.deepEqual(alarm(accessory), [ARMED.AWAY_ARM, ARMED.AWAY_ARM]);
     assert.deepEqual(await set(accessory, S.SecuritySystem, C.SecuritySystemTargetState, ARMED.NIGHT_ARM), [['alarmPartial2']]);
+});
+// A command that does not finish: the gateway only sends changed states, so nothing would correct what Apple Home shows
+async function sendOne(accessory, service, characteristic, to) {
+    const actions = [];
+    const execute = platform.executeAction;
+    platform.executeAction = (label, action) => {
+        actions.push(action);
+        return Promise.resolve('exec-unfinished');
+    };
+    try {
+        await accessory.getService(service).getCharacteristic(characteristic).handleSetRequest(to);
+        await until(() => actions.length > 0);
+    } finally {
+        platform.executeAction = execute;
+    }
+    return actions;
+}
+const UNFINISHED = [['FAILED', { failureType: 'TEST' }], ['TIMED_OUT', null], ['NOT_TRANSMITTED', null]];
+const windowOf = (accessory) => [C.CurrentPosition, C.TargetPosition, C.PositionState].map((c) => value(accessory, S.WindowCovering, c));
+for (const [end, event] of UNFINISHED) {
+    await check(`light and switch: ${end} → shown as before`, async () => {
+        for (const [uiClass, widget, states] of [['Light', 'TimedOnOffLight', [['core:OnOffState', 'off']]], ['OnOff', 'StatefulOnOff', [['core:OnOffState', 'off']]],
+            ['Light', 'OnOffLight', []], ['OnOff', 'StatelessOnOff', []]]) {
+            const { accessory } = await setup(uiClass, widget, ['on', 'off'], states);
+            const [action] = await sendOne(accessory, S.Switch, C.On, true);
+            action.emit('update', 'IN_PROGRESS');
+            action.emit('update', end, event);
+            assert.equal(Boolean(value(accessory, S.Switch, C.On)), false, `${widget} ${states.length}`);
+        }
+    });
+    await check(`dimmable light: ${end} → brightness shown as before`, async () => {
+        const { accessory } = await setup('Light', 'DimmerLight', ['on', 'off', 'setIntensity'], [['core:OnOffState', 'on'], ['core:LightIntensityState', 80]]);
+        const [action] = await sendOne(accessory, S.Lightbulb, C.Brightness, 20);
+        action.emit('update', end, event);
+        assert.equal(value(accessory, S.Lightbulb, C.Brightness), 80);
+    });
+    await check(`roller shutter and awning: ${end} → target is the position, not moving`, async () => {
+        for (const [uiClass, widget, states] of [
+            ['RollerShutter', 'PositionableRollerShutter', [['core:ClosureState', 0], ['core:TargetClosureState', 0]]],
+            ['RollerShutter', 'PositionableRollerShutter', [['core:ClosureState', 0]]],
+            ['Awning', 'PositionableHorizontalAwning', [['core:DeploymentState', 100], ['core:ClosureState', 100], ['core:TargetClosureState', 100]]],
+            ['Awning', 'PositionableHorizontalAwningUno', [['core:TargetClosureState', 100]]]]) {
+            const { accessory } = await setup(uiClass, widget, ['setClosure', 'setDeployment'], states);
+            const [action] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, 0);
+            action.emit('update', 'IN_PROGRESS');
+            action.emit('update', end, event);
+            await new Promise((r) => setTimeout(r, 400));
+            assert.deepEqual(windowOf(accessory), [100, 100, C.PositionState.STOPPED], `${widget} ${states.length}`);
+        }
+    });
+}
+const shutter = () => setup('RollerShutter', 'PositionableRollerShutter', ['setClosure'], [['core:ClosureState', 0], ['core:TargetClosureState', 0]]);
+await check('roller shutter: blocked on the way → target follows the position until the gateway reports a new target', async () => {
+    const { accessory, device } = await shutter();
+    const [action] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, 0);
+    await report(device, { 'core:TargetClosureState': 100 });
+    action.emit('update', 'FAILED', { failureType: 'TEST' });
+    await report(device, { 'core:ClosureState': 40 }, 400);
+    assert.deepEqual(windowOf(accessory).slice(0, 2), [60, 60]);
+    // moved with the remote control afterwards
+    await report(device, { 'core:TargetClosureState': 0 });
+    assert.deepEqual(windowOf(accessory).slice(0, 2), [60, 100]);
+    await report(device, { 'core:ClosureState': 0 });
+    assert.deepEqual(windowOf(accessory).slice(0, 2), [100, 100]);
+});
+await check('roller shutter: target and failure in the same answer of the gateway → target is the position', async () => {
+    const { accessory, device } = await shutter();
+    const [action] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, 0);
+    device.updateStates([{ name: 'core:TargetClosureState', type: 1, value: 100 }]);
+    action.emit('update', 'FAILED', { failureType: 'TEST' });
+    await new Promise((r) => setTimeout(r, 500));
+    assert.deepEqual(windowOf(accessory).slice(0, 2), [100, 100]);
+});
+await check('roller shutter: a new command after a failed one shows its own target', async () => {
+    const { accessory, device } = await shutter();
+    const [failed] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, 0);
+    failed.emit('update', 'FAILED', { failureType: 'TEST' });
+    const [next] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, 40);
+    next.emit('update', 'IN_PROGRESS');
+    await report(device, { 'core:TargetClosureState': 60, 'core:ClosureState': 30 });
+    assert.deepEqual(windowOf(accessory).slice(0, 2), [70, 40]);
+    await report(device, { 'core:ClosureState': 60 });
+    next.emit('update', 'COMPLETED', {});
+    assert.deepEqual(windowOf(accessory), [40, 40, C.PositionState.STOPPED]);
+});
+await check('light and roller shutter: a replaced command that fails does not change what the new one shows', async () => {
+    const { accessory } = await shutter();
+    const [first] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, 0);
+    const [second] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, 30);
+    second.emit('update', 'IN_PROGRESS');
+    first.emit('update', 'FAILED', { failureType: 'CMDCANCELLED' });
+    await new Promise((r) => setTimeout(r, 400));
+    assert.deepEqual(windowOf(accessory), [100, 30, C.PositionState.DECREASING]);
+    const { accessory: light } = await setup('Light', 'TimedOnOffLight', ['on', 'off'], [['core:OnOffState', 'off']]);
+    const [on] = await sendOne(light, S.Switch, C.On, false);
+    await sendOne(light, S.Switch, C.On, true);
+    on.emit('update', 'FAILED', { failureType: 'CMDCANCELLED' });
+    assert.equal(value(light, S.Switch, C.On), true);
+});
+await check('blinds on a roller shutter motor: 2 % back at positions in between only, also with "reverse"', async () => {
+    for (const reverse of [false, true]) {
+        platform.devicesConfig.VenetianBlind = { key: 'VenetianBlind', blindsOnRollerShutter: true, reverse };
+        try {
+            for (const [position, back] of [[30, reverse ? 32 : 68], [0, undefined], [100, undefined]]) {
+                const { accessory } = await setup('VenetianBlind', 'PositionableVenetianBlind', ['setClosure', 'open', 'close'], [['core:ClosureState', 50]]);
+                const [action] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, position);
+                sent = [];
+                action.emit('update', 'COMPLETED', {});
+                await new Promise((r) => setTimeout(r, 300));
+                assert.deepEqual(sent, back === undefined ? [] : [['setClosure', back]], `position ${position}, reverse ${reverse}`);
+            }
+        } finally {
+            delete platform.devicesConfig.VenetianBlind;
+        }
+    }
+});
+await check('window handle: low battery', async () => {
+    const { accessory } = await setup('WindowHandle', 'ThreeWayWindowHandle', [], [['core:ThreeWayHandleDirectionState', 'closed'], ['core:SensorDefectState', 'lowBattery']]);
+    assert.equal(value(accessory, S.ContactSensor, C.StatusLowBattery), 1);
+});
+await check('light sensor in darkness and new water heater: no warnings of the HAP library', async () => {
+    const warnings = [];
+    const warn = console.warn;
+    console.warn = (...args) => warnings.push(args.join(' '));
+    try {
+        await setup('LightSensor', 'LuminanceSensor', [], [['core:LuminanceState', 0]]);
+        await setup('WaterHeatingSystem', 'DomesticHotWaterProduction', ['setBoostMode'], [['io:DHWModeState', 'autoMode']]);
+    } finally {
+        console.warn = warn;
+    }
+    assert.deepEqual(warnings, []);
 });
 // The failures above are logged on purpose
 for (let i = logs.length - 1; i >= 0; i--) {

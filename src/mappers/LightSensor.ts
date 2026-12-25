@@ -15,7 +15,7 @@ export default class LightSensor extends Mapper {
     protected onStateChanged(name: string, value: StateValue) {
         switch (name) {
             case 'core:LuminanceState':
-                this.lightLevel?.updateValue(value);
+                this.lightLevel?.updateValue(Math.max(value, 0.0001)); // smallest value of Apple Home
                 break;
         }
     }

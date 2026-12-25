@@ -4,7 +4,7 @@ import { Command, ExecutionState } from '../overkiz/index.js';
 import Mapper from '../Mapper.js';
 import { MyPositionCharacteristic } from '../CustomCharacteristics.js';
 import type { CharacteristicValue } from 'homebridge';
-import type { StateValue } from '../overkiz/index.js';
+import type { Action, StateValue } from '../overkiz/index.js';
 import type { DeviceConfig } from '../Platform.js';
 
 export default class RollerShutter extends Mapper {
@@ -31,6 +31,8 @@ export default class RollerShutter extends Mapper {
 
     /** Last position requested in Apple Home, until the device is moved in another way */
     protected requestedPosition: number | undefined;
+    /** The last command did not finish and the gateway has not reported a new target since: the target follows the position */
+    protected targetLost = false;
 
     protected cancelTimeout: NodeJS.Timeout | null = null;
 
@@ -131,6 +133,7 @@ export default class RollerShutter extends Mapper {
     **/
     async setTargetPosition(value: number) {
         this.requestedPosition = value;
+        this.targetLost = false;
         if (this.cancelTimeout !== null) {
             clearTimeout(this.cancelTimeout);
         }
@@ -171,9 +174,9 @@ export default class RollerShutter extends Mapper {
                     } else {
                         this.obstructionDetected?.updateValue(false);
                     }
-                    if (this.blindsOnRollerShutter && value < 98) {
-                        // failure already logged by executeCommands
-                        this.executeCommands(new Command('setClosure', value + 2)).catch(() => undefined);
+                    if (this.blindsOnRollerShutter && value > 0 && value < 98 && this.latestAction === action) {
+                        // Open the slats: 2 % back. Failure already logged by executeCommands
+                        this.executeCommands(new Command('setClosure', this.reversedValue(value + 2))).catch(() => undefined);
                     }
                     break;
                 case ExecutionState.FAILED:
@@ -185,13 +188,13 @@ export default class RollerShutter extends Mapper {
                             this.currentPosition?.updateValue(value);
                         }
                     }
-                    this.positionState?.updateValue(Characteristics.PositionState.STOPPED);
                     this.obstructionDetected?.updateValue(data.failureType === 'WHILEEXEC_BLOCKED_BY_HAZARD');
-                    if (!this.device.hasState('core:TargetClosureState') && this.currentPosition) {
-                        this.targetPosition?.updateValue(this.currentPosition.value);
-                    }
                     break;
             }
+        });
+        this.onNotFinished(action, () => {
+            this.positionState?.updateValue(Characteristics.PositionState.STOPPED);
+            this.restoreTargetPosition(action);
         });
         return action;
     }
@@ -234,11 +237,38 @@ export default class RollerShutter extends Mapper {
     }
 
     /**
+     * After a movement that did not finish: the device stays where it is, so that is the target as well. Repeated for
+     * states that arrived together with the failure (Device.updateStates passes them on after 100 ms).
+     */
+    private restoreTargetPosition(action: Action) {
+        const restore = () => {
+            if (this.latestAction === action && this.currentPosition) {
+                this.targetLost = !this.stateless;
+                this.targetPosition?.updateValue(this.currentPosition.value);
+            }
+        };
+        restore();
+        if (!this.stateless) {
+            setTimeout(restore, 300).unref();
+        }
+    }
+
+    /** The gateway reports a new target position */
+    protected updateTargetPosition(position: number) {
+        this.targetLost = false;
+        this.targetPosition?.updateValue(position);
+    }
+
+    /**
      * Show a reported position. Somfy motors often report the end position slightly off (e.g. 98 % closed
      * instead of 100 %): Apple Home would then show "Closing…" forever because current and target position
      * never match. A position within POSITION_TOLERANCE of the target is therefore shown as the target.
      */
     protected updateCurrentPosition(position: number) {
+        if (this.targetLost) {
+            this.updateIdlePosition(position);
+            return;
+        }
         const target = Number(this.targetPosition?.value);
         if (!Number.isNaN(target) && position !== target && Math.abs(position - target) <= RollerShutter.POSITION_TOLERANCE) {
             this.debug(`Reported position ${position}% shown as target ${target}% (within ${RollerShutter.POSITION_TOLERANCE}%)`);
@@ -275,7 +305,7 @@ export default class RollerShutter extends Mapper {
                 }
                 break;
             case 'core:TargetClosureState':
-                this.targetPosition?.updateValue(this.reversedValue(value));
+                this.updateTargetPosition(this.reversedValue(value));
                 if (!this.device.hasState('core:ClosureState')) {
                     this.updateCurrentPosition(this.reversedValue(value));
                 }

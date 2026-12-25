@@ -23,6 +23,8 @@ export default abstract class Mapper {
     // Tracked synchronously so isIdle is reliable during the batch window, before
     // the execId is known (prevents a stale server echo overwriting a new value).
     private inFlight = 0;
+    /** Latest command sent: a command replaced by a newer one no longer changes what is shown */
+    protected latestAction: Action | undefined;
     protected expectedStates: Array<string> = [];
 
     constructor(
@@ -225,6 +227,25 @@ export default abstract class Mapper {
             });
         }
         return this.actionPromise!;
+    }
+
+    /**
+     * Show the real state again when a command does not finish (failed, timed out, not sent). The gateway only sends
+     * changed states: without this, Apple Home keeps showing the value it asked for. A command replaced by a newer one
+     * is ignored.
+     */
+    protected onNotFinished(action: Action, restore: () => void) {
+        this.latestAction = action;
+        action.on('update', (state) => {
+            if (this.latestAction === action && state !== ExecutionState.COMPLETED && Mapper.TERMINAL_STATES.includes(state)) {
+                restore();
+            }
+        });
+    }
+
+    /** Shows the states of the gateway again, also the ones that did not change */
+    protected showReportedStates() {
+        this.device.states.forEach((state) => this.onStateChanged(state.name, state.value));
     }
 
     private async delay(duration: number) {

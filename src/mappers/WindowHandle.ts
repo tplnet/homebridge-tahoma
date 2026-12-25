@@ -26,6 +26,9 @@ export default class WindowHandle extends ContactSensor {
                         break;
                 }
                 break;
+            default:
+                super.onStateChanged(name, value); // battery and fault
+                break;
         }
     }
 }

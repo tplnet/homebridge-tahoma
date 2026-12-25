@@ -14,7 +14,7 @@ export default class PergolaHorizontalAwningUno extends Pergola {
                 }
                 break;
             case 'core:TargetClosureState':
-                this.targetPosition?.updateValue(this.reversedValue(value));
+                this.updateTargetPosition(this.reversedValue(value));
                 if (!this.device.hasState('core:ClosureState')) {
                     this.updateCurrentPosition(this.reversedValue(value));
                 }

@@ -51,14 +51,9 @@ export default class HeatingSystem extends Mapper {
         this.currentTemperature.setProps({ minStep: 0.1 });
 
         this.targetState?.setProps({ validValues: this.TARGET_MODES });
-        this.targetTemperature?.setProps({ minValue: this.MIN_TEMP, maxValue: this.MAX_TEMP, minStep: 0.5 });
-        const temp = Number(this.targetTemperature.value);
-        if (this.targetTemperature && temp < this.targetTemperature.props.minValue!) {
-            this.targetTemperature.value = this.targetTemperature.props.minValue!;
-        }
-        if (this.targetTemperature && temp > this.targetTemperature.props.maxValue!) {
-            this.targetTemperature.value = this.targetTemperature.props.maxValue!;
-        }
+        // first the value, then its new limits: otherwise the HAP library logs a warning
+        this.targetTemperature.value = Math.min(Math.max(Number(this.targetTemperature.value), this.MIN_TEMP), this.MAX_TEMP);
+        this.targetTemperature.setProps({ minValue: this.MIN_TEMP, maxValue: this.MAX_TEMP, minStep: 0.5 });
 
         if (this.THERMOSTAT_CHARACTERISTICS.includes('prog')) {
             this.prog = service.getCharacteristic(ProgCharacteristic);

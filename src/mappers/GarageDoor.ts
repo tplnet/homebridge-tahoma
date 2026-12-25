@@ -3,7 +3,7 @@ import { Characteristic } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import Mapper from '../Mapper.js';
 import type { CharacteristicValue } from 'homebridge';
-import type { Action, StateValue } from '../overkiz/index.js';
+import type { StateValue } from '../overkiz/index.js';
 import type { DeviceConfig } from '../Platform.js';
 
 export default class GarageDoor extends Mapper {
@@ -18,8 +18,6 @@ export default class GarageDoor extends Mapper {
     protected currentState: Characteristic | undefined;
     protected targetState: Characteristic | undefined;
 
-    /** Latest command sent: a command replaced by a newer one no longer changes what is shown */
-    protected latestAction: Action | undefined;
     /** Last door state shown while the door was not moving */
     private restingState: CharacteristicValue | undefined;
     private settleTimer: NodeJS.Timeout | null = null;

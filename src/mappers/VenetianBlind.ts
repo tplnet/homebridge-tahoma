@@ -159,6 +159,8 @@ export default class VenetianBlind extends RollerShutter {
         action.on('update', (state) => {
             switch (state) {
                 case ExecutionState.FAILED:
+                case ExecutionState.TIMED_OUT:
+                case ExecutionState.NOT_TRANSMITTED:
                     if (this.currentAngle) {
                         this.targetAngle?.updateValue(this.currentAngle.value);
                     }
