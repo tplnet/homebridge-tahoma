@@ -425,6 +425,136 @@ await check('gate: failed pedestrian command → locked again', async () => {
     assert.equal(lock.getCharacteristic(C.LockTargetState).value, C.LockTargetState.SECURED);
     assert.equal(lock.getCharacteristic(C.LockCurrentState).value, C.LockCurrentState.SECURED);
 });
+// Sensors, heating, water heating and alarm systems: what Apple Home shows for the states of the gateway. The states and
+// commands are the ones the mappers know, not recorded from real devices.
+const report = async (device, states, wait = 150) => {
+    device.updateStates(Object.entries(states).map(([name, value]) => ({ name, type: typeof value === 'number' ? 1 : 3, value })));
+    await new Promise((r) => setTimeout(r, wait));
+};
+const COMPUTED = 700; // states computed from several ones are shown 0.5 s after the last one
+const value = (accessory, service, characteristic) => accessory.getService(service).getCharacteristic(characteristic).value;
+const DEFECT = [['lowBattery', C.StatusLowBattery, 1], ['dead', C.StatusFault, 1], ['noDefect', C.StatusFault, 0], ['noDefect', C.StatusLowBattery, 0]];
+for (const [uiClass, widget, state, service, characteristic, cases, withDefect] of [
+    ['TemperatureSensor', 'TemperatureSensor', 'core:TemperatureState', S.TemperatureSensor, C.CurrentTemperature, [[21.5, 21.5], [294.65, 21.5]]],
+    ['HumiditySensor', 'RelativeHumiditySensor', 'core:RelativeHumidityState', S.HumiditySensor, C.CurrentRelativeHumidity, [[45, 45]]],
+    ['LightSensor', 'LuminanceSensor', 'core:LuminanceState', S.LightSensor, C.CurrentAmbientLightLevel, [[1200, 1200]]],
+    ['ContactSensor', 'ContactSensor', 'core:ContactState', S.ContactSensor, C.ContactSensorState, [['open', 1], ['closed', 0], ['tilt', 1]], true],
+    ['WindowHandle', 'ThreeWayWindowHandle', 'core:ThreeWayHandleDirectionState', S.ContactSensor, C.ContactSensorState, [['open', 1], ['closed', 0], ['tilt', 1]]],
+    ['OccupancySensor', 'OccupancySensor', 'core:OccupancyState', S.OccupancySensor, C.OccupancyDetected, [['personInside', 1], ['noPersonInside', 0]], true],
+    ['OccupancySensor', 'MotionSensor', 'core:OccupancyState', S.MotionSensor, C.MotionDetected, [['personInside', true], ['noPersonInside', false]], true],
+    ['RainSensor', 'RainSensor', 'core:RainState', S.ContactSensor, C.ContactSensorState, [['detected', 1], ['notDetected', 0]], true],
+    ['WaterSensor', 'WaterDetectionSensor', 'core:WaterDetectionState', S.LeakSensor, C.LeakDetected, [['detected', 1], ['notDetected', 0]]],
+    ['HumiditySensor', 'WaterDetectionSensor', 'core:WaterDetectionState', S.LeakSensor, C.LeakDetected, [['detected', 1], ['notDetected', 0]]],
+    ['SmokeSensor', 'SmokeSensor', 'core:SmokeState', S.SmokeSensor, C.SmokeDetected, [['detected', 1], ['notDetected', 0]], true],
+    ['AirSensor', 'CO2Sensor', 'core:CO2ConcentrationState', S.AirQualitySensor, C.CarbonDioxideLevel, [[800, 800], [2500, 2500]], true],
+]) {
+    await check(`sensor ${uiClass} > ${widget}: value${withDefect ? ', battery and fault' : ''}`, async () => {
+        const { accessory, device } = await setup(uiClass, widget, [], [[state, typeof cases[0][0] === 'number' ? 0 : ''], ...(withDefect ? [['core:SensorDefectState', '']] : [])]);
+        for (const [reported, shown] of cases) {
+            await report(device, { [state]: reported });
+            assert.equal(value(accessory, service, characteristic), shown, `${state} ${reported}`);
+        }
+        for (const [reported, shownIn, shown] of withDefect ? DEFECT : []) {
+            await report(device, { 'core:SensorDefectState': reported });
+            assert.equal(value(accessory, service, shownIn), shown, `defect ${reported}`);
+        }
+    });
+}
+await check('smoke sensor (io): low battery of the sensor part', async () => {
+    const { accessory, device } = await setup('SmokeSensor', 'SmokeSensor', [], [['core:SmokeState', 'notDetected'], ['io:MaintenanceSensorPartBatteryState', 'normal']]);
+    await report(device, { 'io:MaintenanceSensorPartBatteryState': 'low' });
+    assert.equal(value(accessory, S.SmokeSensor, C.StatusLowBattery), 1);
+});
+
+const HEATING = C.TargetHeatingCoolingState;
+const thermostat = (accessory) => [C.TargetHeatingCoolingState, C.CurrentHeatingCoolingState, C.TargetTemperature]
+    .map((characteristic) => value(accessory, S.Thermostat, characteristic));
+await check('Somfy thermostat: modes, temperature and derogation', async () => {
+    const { accessory, device } = await setup('HeatingSystem', 'SomfyThermostat', ['setDerogation', 'exitDerogation', 'refreshState'], [
+        ['core:TemperatureState', 20.4], ['core:TargetTemperatureState', 19], ['core:DerogatedTargetTemperatureState', 21], ['core:DerogationActivationState', 'inactive'],
+        ['somfythermostat:HeatingModeState', 'atHomeMode'], ['somfythermostat:DerogationHeatingModeState', 'manualMode'],
+        ['somfythermostat:AtHomeTargetTemperatureState', 19], ['somfythermostat:SleepingModeTargetTemperatureState', 16], ['somfythermostat:AwayModeTargetTemperatureState', 15]]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.equal(value(accessory, S.Thermostat, C.CurrentTemperature).toFixed(1), '20.4');
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.HEAT, 19]);
+    await report(device, { 'core:DerogationActivationState': 'active', 'somfythermostat:DerogationHeatingModeState': 'sleepingMode' }, COMPUTED);
+    assert.deepEqual(thermostat(accessory), [HEATING.COOL, HEATING.COOL, 16]);
+    await report(device, { 'somfythermostat:DerogationHeatingModeState': 'awayMode' }, COMPUTED);
+    assert.deepEqual(thermostat(accessory), [HEATING.OFF, HEATING.OFF, 15]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.HEAT), [['setDerogation', 'atHomeMode', 'further_notice']]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.AUTO), [['exitDerogation']]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 20.5), [['setDerogation', 20.5, 'further_notice']]);
+});
+await check('io heating valve: modes and temperature', async () => {
+    const { accessory, device } = await setup('HeatingSystem', 'ValveHeatingTemperatureInterface', ['setDerogation', 'exitDerogation'],
+        [['core:OperatingModeState', 'auto'], ['io:CurrentHeatingModeState', 'comfort'], ['core:TargetRoomTemperatureState', 21]]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.HEAT, 21]);
+    await report(device, { 'core:OperatingModeState': 'manual', 'io:CurrentHeatingModeState': 'eco', 'core:TargetRoomTemperatureState': 17 }, COMPUTED);
+    assert.deepEqual(thermostat(accessory), [HEATING.COOL, HEATING.COOL, 17]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.OFF), [['setDerogation', 'away', 'further_notice']]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 22), [['setDerogation', 22, 'further_notice']]);
+});
+await check('electric heater (Atlantic): every temperature is a level, also with own comfort and eco temperatures', async () => {
+    platform.devicesConfig.AtlanticElectricalHeater = { key: 'AtlanticElectricalHeater', comfort: 22, eco: 17 };
+    try {
+        const { accessory, device } = await setup('HeatingSystem', 'AtlanticElectricalHeater', ['setHeatingLevel'], [['io:TargetHeatingLevelState', 'comfort']]);
+        assert.deepEqual(thermostat(accessory), [HEATING.HEAT, HEATING.HEAT, 22]);
+        for (const [temperature, level] of [[7, 'frostprotection'], [12, 'frostprotection'], [13, 'eco'], [17, 'eco'], [18, 'comfort'], [20, 'comfort'], [21, 'comfort'], [22, 'comfort']]) {
+            assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, temperature), [['setHeatingLevel', level]], `${temperature} °C`);
+        }
+        await report(device, { 'io:TargetHeatingLevelState': 'eco' });
+        assert.deepEqual(thermostat(accessory).slice(1), [HEATING.COOL, 17]);
+    } finally {
+        delete platform.devicesConfig.AtlanticElectricalHeater;
+    }
+});
+await check('water heater (Atlantic io): modes, temperatures and boost', async () => {
+    const { accessory, device } = await setup('WaterHeatingSystem', 'DomesticHotWaterProduction', ['setDHWMode', 'setAbsenceMode', 'setBoostMode', 'setWaterTargetTemperature'],
+        [['io:DHWModeState', 'autoMode'], ['io:DHWAbsenceModeState', 'off'], ['io:DHWBoostModeState', 'off'], ['io:MiddleWaterTemperatureState', 48.5], ['core:WaterTargetTemperatureState', 55]]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.equal(value(accessory, S.Thermostat, C.CurrentTemperature), 48.5);
+    assert.deepEqual(thermostat(accessory), [HEATING.AUTO, HEATING.HEAT, 55]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.HEAT), [['setDHWMode', 'manualEcoInactive']]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetTemperature, 58), [['setWaterTargetTemperature', 58]]);
+    const boost = accessory.getServiceById(S.Switch, 'boost').getCharacteristic(C.On);
+    await report(device, { 'io:DHWBoostModeState': 'on' });
+    assert.equal(boost.value, true);
+    sent = [];
+    await boost.handleSetRequest(false);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual(sent, [['setBoostMode', 'off']]);
+});
+await check('water heater (Atlantic io): away → off, back on ends the absence', async () => {
+    const { accessory } = await setup('WaterHeatingSystem', 'DomesticHotWaterProduction', ['setDHWMode', 'setAbsenceMode', 'setBoostMode'],
+        [['io:DHWModeState', 'autoMode'], ['io:DHWAbsenceModeState', 'on']]);
+    await new Promise((r) => setTimeout(r, COMPUTED));
+    assert.deepEqual(thermostat(accessory).slice(0, 2), [HEATING.OFF, HEATING.OFF]);
+    assert.deepEqual(await set(accessory, S.Thermostat, C.TargetHeatingCoolingState, HEATING.AUTO), [['setAbsenceMode', 'off'], ['setDHWMode', 'autoMode']]);
+});
+
+const ARMED = C.SecuritySystemTargetState;
+const alarm = (accessory) => [C.SecuritySystemTargetState, C.SecuritySystemCurrentState].map((characteristic) => value(accessory, S.SecuritySystem, characteristic));
+await check('alarm system with zones: armed zones are never shown as disarmed', async () => {
+    const { accessory, device } = await setup('Alarm', 'StatefulAlarmController', ['alarmOn', 'alarmOff', 'alarmZoneOn'], [['core:ActiveZonesState', '']]);
+    assert.deepEqual(alarm(accessory), [ARMED.DISARM, ARMED.DISARM]);
+    for (const [zones, shown] of [['A', ARMED.STAY_ARM], ['B', ARMED.NIGHT_ARM], ['A,B,C', ARMED.AWAY_ARM], ['A,B', ARMED.STAY_ARM], ['C', ARMED.STAY_ARM], ['', ARMED.DISARM]]) {
+        await report(device, { 'core:ActiveZonesState': zones });
+        assert.deepEqual(alarm(accessory), [shown, shown], `zones "${zones}"`);
+    }
+    for (const [mode, command] of [[ARMED.STAY_ARM, ['alarmZoneOn', 'A']], [ARMED.NIGHT_ARM, ['alarmZoneOn', 'B']], [ARMED.AWAY_ARM, ['alarmOn']], [ARMED.DISARM, ['alarmOff']]]) {
+        assert.deepEqual(await set(accessory, S.SecuritySystem, C.SecuritySystemTargetState, mode), [command]);
+    }
+});
+await check('alarm system of the TaHoma box: modes', async () => {
+    const { accessory, device } = await setup('Alarm', 'TSKAlarmController', ['alarmOn', 'alarmOff', 'alarmPartial1', 'alarmPartial2'],
+        [['internal:CurrentAlarmModeState', 'off'], ['internal:TargetAlarmModeState', 'off']]);
+    await report(device, { 'internal:TargetAlarmModeState': 'total' });
+    assert.deepEqual(alarm(accessory), [ARMED.AWAY_ARM, ARMED.DISARM]);
+    await report(device, { 'internal:CurrentAlarmModeState': 'total' });
+    assert.deepEqual(alarm(accessory), [ARMED.AWAY_ARM, ARMED.AWAY_ARM]);
+    assert.deepEqual(await set(accessory, S.SecuritySystem, C.SecuritySystemTargetState, ARMED.NIGHT_ARM), [['alarmPartial2']]);
+});
 // The failures above are logged on purpose
 for (let i = logs.length - 1; i >= 0; i--) {
     if (/(FAILED: (TEST|CMDCANCELLED)|TEST not sent)$/.test(logs[i])) {

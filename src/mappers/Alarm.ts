@@ -67,8 +67,9 @@ export default class Alarm extends Mapper {
         switch (name) {
             case 'core:ActiveZonesState':
                 switch (value) {
-                    default:
                     case '':
+                    case null:
+                    case undefined:
                         this.currentState?.updateValue(Characteristics.SecuritySystemCurrentState.DISARMED);
                         this.targetState?.updateValue(Characteristics.SecuritySystemTargetState.DISARM);
                         break;
@@ -86,6 +87,11 @@ export default class Alarm extends Mapper {
                         break;
                     case 'triggered':
                         this.currentState?.updateValue(Characteristics.SecuritySystemCurrentState.ALARM_TRIGGERED);
+                        break;
+                    default:
+                        // other zones, e.g. armed with the remote control: partly armed, never shown as disarmed
+                        this.currentState?.updateValue(Characteristics.SecuritySystemCurrentState.STAY_ARM);
+                        this.targetState?.updateValue(Characteristics.SecuritySystemTargetState.STAY_ARM);
                         break;
                 }
                 break;

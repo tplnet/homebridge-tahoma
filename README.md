@@ -156,7 +156,7 @@ Details: [Several gateways or accounts](https://github.com/tplnet/homebridge-tah
 
 The local API talks directly to your gateway in your home network: no cloud account in Homebridge, no internet dependency, no rate limits and state changes within seconds.
 
-**Supported:** TaHoma and TaHoma Switch. **Limited support:** [Rexel Energeasy Connect](#rexel-energeasy-connect-limited-support). **Not supported:** the 1st generation square TaHoma box and the Connectivity Kit.
+**Supported:** TaHoma and TaHoma Switch. **Limited support:** [Rexel Energeasy Connect](#rexel-energeasy-connect-limited-support). **Not supported:** the 1st generation square TaHoma box and the Connectivity Kit. **Connexoon:** reports differ. If the TaHoma app offers *Developer Mode* for your gateway (see below), try the local API, otherwise use the Somfy cloud.
 
 1. Open the **TaHoma by Somfy** app.
 2. Go to *Configure the installation* → *Access the parameters* of your gateway.

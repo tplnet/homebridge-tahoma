@@ -14,7 +14,7 @@ export default class SmokeSensor extends Mapper {
         this.smoke = service.getCharacteristic(Characteristics.SmokeDetected);
         if (
             this.device.hasState('core:SensorDefectState') ||
-            this.device.hasState('io:SensorDefMaintenanceSensorPartBatteryStateectState') ||
+            this.device.hasState('io:MaintenanceSensorPartBatteryState') ||
             this.device.hasState('io:MaintenanceRadioPartBatteryState') ||
             this.device.hasState('io:SensorRoomState')
         ) {

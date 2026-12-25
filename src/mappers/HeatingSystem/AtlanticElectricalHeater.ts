@@ -44,13 +44,12 @@ export default class AtlanticElectricalHeater extends HeatingSystem {
             return;
         }
         const frostEcoLimit = FROSTPROTECTION_TEMP + (this.ecoTemperature - FROSTPROTECTION_TEMP) / 2;
-        const ecoComfortLimit = this.ecoTemperature + (this.comfortTemperature - this.ecoTemperature) / 2;
-        let newValue = value;
+        let newValue: number;
         if (value <= frostEcoLimit) {
             newValue = FROSTPROTECTION_TEMP;
-        } else if (value > frostEcoLimit && value <= this.ecoTemperature) {
+        } else if (value <= this.ecoTemperature) {
             newValue = this.ecoTemperature;
-        } else if (value > this.ecoTemperature && value <= ecoComfortLimit) {
+        } else {
             newValue = this.comfortTemperature;
         }
         if (newValue !== value) {

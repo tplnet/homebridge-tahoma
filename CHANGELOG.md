@@ -1,3 +1,21 @@
+## 3.2.4-beta.2 (2026-12-25)
+
+Small fixes for sensors, heating and alarm systems, found while writing automatic tests for these device types. The maintainer has none of these devices: the fixes are tested with simulated devices only. Roller shutters, awnings, garage doors, gates and lights are not changed.
+
+### Fixed
+
+- **Alarm systems with zones: an armed system is no longer shown as *Off* in Apple Home** when other zones are armed than the ones set for *Home*, *Night* and *Away* (e.g. A and B with the remote control). It is now shown as *Home*
+- **Electric heaters with levels (*AtlanticElectricalHeater*) and own comfort and eco temperatures:** some temperatures between the two did nothing and logged *No target command*. Every temperature above the eco temperature now switches to comfort
+- **Water detectors of the type *HumiditySensor > WaterDetectionSensor*** never reported water. They now appear as a leak sensor instead of a contact sensor
+- **CO2 sensors:** low battery, fault and status are shown
+- **Smoke detectors (io):** low battery of the sensor part is shown also for detectors that only report this state
+
+### Changed
+
+- README: note about the local API with a Connexoon gateway
+
+Technical: new cases in `test/mappers.mjs` for sensors, Somfy thermostat, io heating valve, electric heater, water heater and alarm systems.
+
 ## 3.2.4-beta.1 (2026-12-25)
 
 ### Fixed

@@ -21,6 +21,9 @@ export default class RelativeHumiditySensor extends AirSensor {
                 this.co2?.updateValue(value);
                 this.quality?.updateValue(this.co2ToQuality(value));
                 break;
+            default:
+                super.onStateChanged(name, value);
+                break;
         }
     }
 
