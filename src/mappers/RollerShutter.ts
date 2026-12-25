@@ -409,8 +409,8 @@ export default class RollerShutter extends Mapper {
     }
 
     /**
-     * The device stands still, but not where it should (some motors do not follow a new target while closing, although the
-     * gateway accepts it): where it is, is the target as well. Otherwise Apple Home shows "Opening" / "Closing" until the
+     * The device stands still, but not where it should (some motors run past a new target in the same direction, although
+     * the gateway accepts it): where it is, is the target as well. Otherwise Apple Home shows "Opening" / "Closing" until the
      * next movement. Only when the gateway says that it stopped, not when no feedback arrives after a command. A little
      * later, because position and end of the command may follow.
      */
@@ -432,7 +432,9 @@ export default class RollerShutter extends Mapper {
      */
     protected updateTargetPosition(position: number) {
         if (this.hasPendingRequest || this.notStartedMovement !== undefined) {
-            this.debug(`Reported target ${position}% belongs to the movement before, not shown`);
+            if (position !== this.targetPosition?.value) {
+                this.debug(`Reported target ${position}% belongs to the movement before, not shown`);
+            }
             return;
         }
         this.targetLost = false;

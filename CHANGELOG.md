@@ -1,3 +1,59 @@
+## 3.2.4 (2026-12-26)
+
+Many fixes, above all for the Somfy cloud, for movements that are changed or stopped on the way, and for homes with several gateways. Updating is recommended, especially with the Somfy cloud. Your configuration stays as it is. Tested as 3.2.4-beta.1 to beta.6 in a separate test Homebridge (local API, Somfy cloud, new installation) and in the maintainer's live system (24 devices: roller shutters, awnings, lights, garage door). Heating, water heating, sensors, blinds, alarm systems and devices without position feedback (RTS) are tested with simulated devices only.
+
+### Added
+
+- **Plugin settings: a TaHoma without Developer Mode is recognised.** The search shows the gateway and tells you that Developer Mode is probably switched off, instead of finding nothing
+
+### Fixed
+
+Somfy cloud:
+
+- **Garage doors and gates no longer jump back to the old state right after a command.** The plugin took a normal step of every command (*NOT_TRANSMITTED*) for a failure and ignored its result. For the same reason roller shutters did not show their movement, devices without position feedback (RTS) did not follow and scenario switches stayed on
+- **Scenario switches are no longer removed from Apple Home when the scenarios cannot be loaded at the start**, e.g. during an outage. Before, their rooms and automations were lost. Tested with a simulated cloud only
+- **Short outages while devices are moving (*Somfy cloud not reachable (ECONNRESET)*):** the plugin used connections the server had probably just closed. It now opens a new one for each request
+
+Several gateways and start (local API):
+
+- **A gateway that reports no devices, e.g. while it is starting, is asked again automatically.** Before, this needed a restart of Homebridge. With several gateways the accessories of the empty one were removed from Apple Home; now they stay
+
+Roller shutters, awnings, blinds, garage doors, lights:
+
+- **The slider no longer jumps back when you choose a new position during a movement.** The gateway reported the target of the movement before a little late, mainly with the Somfy cloud. The Homebridge UI even sent the old position again
+- **Devices that stop somewhere else than requested no longer stay at "Opening" or "Closing".** Some motors run past a new position in the same direction up to the end, in the TaHoma app as well. Apple Home now shows where the device really is. The same applies when a movement failed or timed out
+- **Garage doors and gates: a door told to close while it is opening shows *Closing* right away**, not *Open* until it is closed
+- **Lights and switches no longer stay on in Apple Home when the command did not get through.** Apple Home shows the state the gateway reports again. The same applies to the brightness
+- **Devices without position feedback (RTS) with a movement duration:** the position in Apple Home follows the movement, and a new position on the way is calculated from where the device is at that moment. Before, the direction and the time could be wrong. *My* while moving shows where the device stopped. Tested with a simulated motor only: [reports](https://github.com/tplnet/homebridge-tahoma/issues) with a debug log are welcome
+- **Blinds with *Driven by a roller shutter motor*** moved back in the wrong direction after a movement, e.g. nearly open after closing. They now move back by 2 % at positions in between only, and stay closed when you close them
+
+Heating and water heating:
+
+- **A command that fails no longer shows a wrong mode in Apple Home**, e.g. *Heat* although the heating was still in automatic mode. Applies to all thermostats and water heaters
+- **Electric heaters with levels (*AtlanticElectricalHeater*) and own comfort and eco temperatures:** some temperatures between the two did nothing. Every temperature above the eco temperature now switches to comfort
+- **Water heating (Atlantic Pass APC):** in eco mode, a new temperature changed the comfort temperature instead of the eco temperature shown
+- **Heating zones (Atlantic Pass APC):** a temporary temperature changed elsewhere is shown right away
+- **Water heater *AtlanticDomesticHotWaterProductionV2_SPLIT*:** absence and boost switched on elsewhere are shown without a restart
+- **Exterior heating:** the switch in Apple Home follows the device, e.g. after using the remote control
+
+Alarm and sensors:
+
+- **Alarm systems with zones: an armed system is no longer shown as *Off*** when other zones are armed than the ones set for *Home*, *Night* and *Away*. It is now shown as *Home*
+- **Water detectors of the type *HumiditySensor > WaterDetectionSensor*** never reported water. They now appear as a leak sensor instead of a contact sensor
+- **CO2 sensors, smoke detectors (io) and window handles:** low battery is shown, for CO2 sensors and window handles also a fault
+- **Light sensors in complete darkness and new water heaters** no longer write a warning (*illegal value*) to the log
+
+Homebridge:
+
+- **An unexpected error in one device no longer stops the whole child bridge.** The error is written to the log and the other devices keep working. No device that causes this is known, it is a precaution
+- **Plugin settings: a choice from a list takes effect right away**, e.g. a device or the region of the Somfy account. Before, the page only showed the result after another click into the window
+
+### Changed
+
+- **Supported systems described more clearly:** the focus stays on Somfy TaHoma, compatible devices of other brands on the gateway and Rexel Energeasy Connect (local API) get [limited support](https://github.com/tplnet/homebridge-tahoma#supported-systems)
+- **Cozytouch, Hi Kumo, Flexom and the Energeasy cloud:** README, settings and log no longer refer to version 2.x, which is not maintained any more. Support would be possible in theory, but needs somebody with such an account and devices who contributes and tests
+- README: note about the local API with a Connexoon gateway
+
 ## 3.2.4-beta.6 (2026-12-25)
 
 ### Fixed
