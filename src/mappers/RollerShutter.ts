@@ -3,6 +3,7 @@ import { Characteristic, Service } from 'homebridge';
 import { Command, ExecutionState } from '../overkiz/index.js';
 import Mapper from '../Mapper.js';
 import { MyPositionCharacteristic } from '../CustomCharacteristics.js';
+import { TravelTime } from './travelTime.js';
 import type { CharacteristicValue } from 'homebridge';
 import type { Action, StateValue } from '../overkiz/index.js';
 import type { DeviceConfig } from '../Platform.js';
@@ -35,6 +36,12 @@ export default class RollerShutter extends Mapper {
     protected targetLost = false;
 
     protected cancelTimeout: NodeJS.Timeout | null = null;
+
+    /** Position by time, only for devices without feedback and with movementDuration */
+    private travel: TravelTime | undefined;
+    private travelTimer: NodeJS.Timeout | null = null;
+    /** Latest timed movement: events of a command it has replaced are ignored */
+    private timedMovement = 0;
 
     protected applyConfig(config: DeviceConfig) {
         this.defaultPosition = config['defaultPosition'] || 0;
@@ -72,7 +79,8 @@ export default class RollerShutter extends Mapper {
             service.removeCharacteristic(this.my);
         }
         this.positionState.updateValue(Characteristics.PositionState.STOPPED);
-        this.targetPosition.onSet(this.debounce(this.setTargetPosition, [0, 100]));
+        const byTime = this.stateless && this.movementDuration > 0 && !this.defaultPosition;
+        this.targetPosition.onSet(this.debounce<number>(byTime ? this.moveByTime : this.setTargetPosition, [0, 100]));
         return service;
     }
 
@@ -206,7 +214,13 @@ export default class RollerShutter extends Mapper {
         if (!value) {
             return;
         }
+        const stopped = this.travel?.isMoving ? this.freezeTravel() : undefined;
         const action = await this.executeCommands(new Command('my'));
+        if (stopped !== undefined) {
+            // "my" stops a moving motor: it stays where it is, it does not go to its "my" position
+            this.my?.updateValue(0);
+            return;
+        }
         action.on('update', (state, data) => {
             switch (state) {
                 case ExecutionState.COMPLETED:
@@ -230,6 +244,113 @@ export default class RollerShutter extends Mapper {
                     break;
             }
         });
+    }
+
+    /**
+     * Device without feedback, position worked out from the running time. The movement starts when the gateway reports
+     * the command as started and ends after the calculated time: when an RTS command is reported as completed says
+     * nothing about the motor.
+     */
+    private async moveByTime(value: number) {
+        // getTargetCommands chooses the direction from the current position: show where the motor is right now
+        const travelling = this.travel?.position();
+        if (travelling !== undefined) {
+            this.currentPosition?.updateValue(Math.round(travelling));
+        }
+        const intermediate = value !== 0 && value !== 100;
+        if (intermediate && value === this.currentPosition?.value) {
+            // Already there. Never send "stop" to a motor that is not moving: with RTS that is the "my" button
+            if (travelling !== undefined) {
+                this.freezeTravel();
+                await this.executeCommands(new Command('stop'), true);
+            }
+            return;
+        }
+        const movement = ++this.timedMovement;
+        this.clearCancelTimeout();
+        let started = false;
+        const notStarted = () => {
+            if (this.travel?.isMoving) {
+                // The movement before is still running: on to its target
+                this.targetPosition?.updateValue(this.travel.target);
+                this.startTravel(this.travel.target);
+            } else if (this.currentPosition) {
+                this.targetPosition?.updateValue(this.currentPosition.value);
+            }
+        };
+        let action: Action;
+        try {
+            action = await this.executeCommands(this.getTargetCommands(value), intermediate);
+        } catch (error) {
+            if (movement === this.timedMovement) {
+                notStarted();
+            }
+            throw error;
+        }
+        action.on('update', (state) => {
+            if (movement !== this.timedMovement || started) {
+                return; // replaced by a newer command, or the time decides from here on
+            }
+            switch (state) {
+                case ExecutionState.IN_PROGRESS:
+                case ExecutionState.COMPLETED:
+                    started = true;
+                    this.startTravel(value);
+                    break;
+                case ExecutionState.FAILED:
+                case ExecutionState.TIMED_OUT:
+                case ExecutionState.NOT_TRANSMITTED:
+                    notStarted();
+                    break;
+            }
+        });
+    }
+
+    private startTravel(value: number) {
+        const from = this.travel?.position() ?? Number(this.currentPosition?.value ?? 0);
+        this.travel ??= new TravelTime(this.movementDuration * 1000, this.offsetMovementDuration * 1000);
+        const duration = this.travel.start(from, value);
+        this.positionState?.updateValue(value > from ? Characteristics.PositionState.INCREASING : Characteristics.PositionState.DECREASING);
+        if (this.travelTimer === null) {
+            this.travelTimer = setInterval(() => this.currentPosition?.updateValue(Math.round(this.travel?.position() ?? value)), 1000);
+            this.travelTimer.unref();
+        }
+        this.clearCancelTimeout();
+        this.cancelTimeout = this.later(() => {
+            this.cancelTimeout = null;
+            this.freezeTravel();
+            if (value !== 0 && value !== 100) {
+                // Fully open / closed: the motor stops by itself. Failure already logged by executeCommands
+                if (this.isIdle) {
+                    this.executeCommands(new Command('stop'), true).catch(() => undefined);
+                } else {
+                    this.cancelExecution().catch(this.error.bind(this));
+                }
+            }
+        }, duration);
+    }
+
+    /** The motor stops now: show where it is, as position and as target */
+    private freezeTravel() {
+        const position = Math.round(this.travel?.position() ?? Number(this.currentPosition?.value ?? 0));
+        this.travel?.stop();
+        this.timedMovement++;
+        this.clearCancelTimeout();
+        if (this.travelTimer !== null) {
+            clearInterval(this.travelTimer);
+            this.travelTimer = null;
+        }
+        this.currentPosition?.updateValue(position);
+        this.targetPosition?.updateValue(position);
+        this.positionState?.updateValue(Characteristics.PositionState.STOPPED);
+        return position;
+    }
+
+    private clearCancelTimeout() {
+        if (this.cancelTimeout !== null) {
+            clearTimeout(this.cancelTimeout);
+            this.cancelTimeout = null;
+        }
     }
 
     protected reversedValue(value: number) {

@@ -1,3 +1,11 @@
+## 3.2.4-beta.5 (2026-12-25)
+
+Only for roller shutters, awnings and blinds without position feedback (RTS) that have a movement duration in the settings. All other devices are not changed. The maintainer has no RTS device: tested with a simulated motor only, reports with a debug log are welcome.
+
+### Fixed
+
+- **Roller shutters, awnings and blinds without position feedback (RTS) with a movement duration:** the position in Apple Home follows the movement, and a new position on the way is calculated from where the device is at that moment. Before, the direction and the time could be wrong. *My* while moving shows where the device stopped
+
 ## 3.2.4-beta.4 (2026-12-25)
 
 A gateway that is still starting no longer needs a restart of Homebridge, and the settings page recognises a TaHoma without Developer Mode.

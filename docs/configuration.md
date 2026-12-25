@@ -150,7 +150,7 @@ Only the settings that match the kind of device have an effect; the others are i
 |---|---|---|---|
 | `reverse` | boolean | `false` | Swap open and close (e.g. after a wrong installation) |
 | `defaultPosition` | number | `0` | Only for devices without position feedback (RTS, up/down only): position shown after a command, e.g. `50` |
-| `movementDuration` | number (s) | `0` | Only for devices without position feedback (RTS): time of a full movement from open to closed. Enables intermediate positions – the plugin stops the device after the calculated time (`0` = off) |
+| `movementDuration` | number (s) | `0` | Only for devices without position feedback (RTS): time of a full movement from open to closed. Enables intermediate positions – the plugin stops the device after the calculated time, and the position in Apple Home follows the movement. Measure the time with a stopwatch. Movements started with the radio remote control are not visible; the next full opening or closing from Apple Home corrects the position (`0` = off) |
 | `offsetMovementDuration` | number (s) | `0` | Used with `movementDuration`: extra time until the device actually starts moving |
 | `lowSpeed` | boolean / string | `false` | Only for roller shutters that offer a low speed ("discreet" in the TaHoma app, command `setClosureAndLinearSpeed`, any widget): use the silent low speed. Without that command the log shows a warning and the shutter moves at normal speed. As string `"HH:MM-HH:MM"` only in that time slot (may span midnight, e.g. `"22:00-07:00"`) |
 
