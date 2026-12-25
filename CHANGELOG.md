@@ -1,14 +1,6 @@
-## 3.2.4-beta.5 (2026-12-25)
+## 3.2.4-beta.3 (2026-12-25)
 
-Only for roller shutters, awnings and blinds without position feedback (RTS) that have a movement duration in the settings. All other devices are not changed. The maintainer has no RTS device: tested with a simulated motor only, reports with a debug log are welcome.
-
-### Fixed
-
-- **Roller shutters, awnings and blinds without position feedback (RTS) with a movement duration:** the position in Apple Home follows the movement, and a new position on the way is calculated from where the device is at that moment. Before, the direction and the time could be wrong. *My* while moving shows where the device stopped
-
-## 3.2.4-beta.4 (2026-12-25)
-
-A gateway that is still starting no longer needs a restart of Homebridge, and the settings page recognises a TaHoma without Developer Mode.
+Apple Home shows the real state again when a command did not get through (roller shutters, awnings, lights), a gateway that is still starting no longer needs a restart of Homebridge, and an error in one device no longer stops the others. In addition fixes for devices without position feedback (RTS), heating and water heating; the maintainer has none of these devices, they are tested with simulated devices only.
 
 ### Added
 
@@ -16,17 +8,11 @@ A gateway that is still starting no longer needs a restart of Homebridge, and th
 
 ### Fixed
 
-- **Local API: a gateway that reports no devices, e.g. while it is starting, is asked again automatically.** Before, this needed a restart of Homebridge. With several gateways the accessories of the empty one were removed from Apple Home; now they stay
-
-## 3.2.4-beta.3 (2026-12-25)
-
-Apple Home shows the real state again when a command did not get through. This also concerns roller shutters, awnings and lights. In addition small fixes for heating and water heating, found with automatic tests for the remaining device types; the maintainer has none of these devices, they are tested with simulated devices only.
-
-### Fixed
-
 - **Lights and switches no longer stay on in Apple Home when the command did not get through.** After a command that failed or timed out, Apple Home shows the state the gateway reports again. The same applies to the brightness
 - **Roller shutters, awnings and blinds no longer stay at "Opening" or "Closing"** when a movement failed or timed out: the position where the device stopped is shown
 - **An unexpected error in one device no longer stops the whole child bridge.** Before, the bridge restarted and all devices were unavailable for a moment. The error is now written to the log and the other devices keep working. No device that causes this is known, it is a precaution
+- **Local API: a gateway that reports no devices, e.g. while it is starting, is asked again automatically.** Before, this needed a restart of Homebridge. With several gateways the accessories of the empty one were removed from Apple Home; now they stay
+- **Roller shutters, awnings and blinds without position feedback (RTS) with a movement duration:** the position in Apple Home follows the movement, and a new position on the way is calculated from where the device is at that moment. Before, the direction and the time could be wrong. *My* while moving shows where the device stopped. The maintainer has no RTS device: tested with a simulated motor only, reports with a debug log are welcome
 - **Blinds with *Driven by a roller shutter motor*** moved back in the wrong direction after a movement, e.g. nearly open after closing. They now move back by 2 % at positions in between only, and stay closed when you close them. Not tested with a real blind
 - **Window handles:** low battery and fault are shown (not tested with a real device)
 - **Light sensors in complete darkness and new water heaters** no longer write a warning (*illegal value*) to the log
