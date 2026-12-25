@@ -26,7 +26,9 @@ const FIRST_LOCKDOWN = 60;
  * that would only circumvent the quota and risks an account lock.
  */
 export default class CloudApiClient extends EventEmitter {
-    private readonly agent = new https.Agent({ keepAlive: true });
+    // A new connection per request: the server closes idle ones after a few seconds, about the time between two polls.
+    // A request sent just then failed with ECONNRESET (a command as well), although the cloud was reachable
+    private readonly agent = new https.Agent({ keepAlive: false });
     private readonly baseUrl: string;
     private cookie?: string;
     private connectPromise?: Promise<void>;

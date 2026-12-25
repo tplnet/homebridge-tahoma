@@ -18,8 +18,15 @@ const BASE = '/enduser-mobile-web/enduserAPI';
 let logins = 0;
 let sessionValid = true;
 let expireNext = false;
+// The server closes an idle connection just when the next request is sent on it
+let dropReused = false;
+const usedSockets = new WeakSet();
 const server = https.createServer({ key: fs.readFileSync(path.join(tmp, 'key.pem')), cert: fs.readFileSync(path.join(tmp, 'cert.pem')) },
     (req, res) => {
+        if (dropReused && usedSockets.has(req.socket)) {
+            return req.socket.destroy();
+        }
+        usedSockets.add(req.socket);
         let body = '';
         req.on('data', (c) => body += c);
         req.on('end', () => {
@@ -76,6 +83,12 @@ check('expired session: logged in again once, request repeated', again[0]?.oid =
 expireNext = true;
 await Promise.all([client.getActionGroups(), client.getActionGroups()]);
 check('parallel requests on an expired session: only one new login', logins === 3);
+
+dropReused = true;
+const polls = await Promise.allSettled([1, 2, 3].map((i) => new Promise((r) => setTimeout(r, i * 50)).then(() => client.getActionGroups())));
+check('idle connections closed by the server: no request fails', polls.every((poll) => poll.status === 'fulfilled')
+    && !logs.some((l) => l.includes('not reachable')));
+dropReused = false;
 
 await client.refreshAllStates();
 check('429: reported as rate limit, no new login', logins === 3 && logs.some((l) => l.startsWith('WARN') && l.includes('rate limit')));
