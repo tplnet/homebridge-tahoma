@@ -110,13 +110,26 @@ export function createDraw(root, paint) {
     root.addEventListener('pointerdown', () => {
         pressed = true;
     });
+    const release = () => {
+        pressed = false;
+        if (later) {
+            draw();
+        }
+    };
     for (const type of ['pointerup', 'pointercancel']) {
-        window.addEventListener(type, () => setTimeout(() => {
-            pressed = false;
-            if (later) {
-                draw();
-            }
-        }));
+        window.addEventListener(type, () => setTimeout(release));
     }
+    // The list of a <select> belongs to the system: the page does not notice there that the mouse button is released.
+    // Only for these: the change of a text field comes while the button that is clicked next is pressed.
+    root.addEventListener('change', (event) => {
+        if (event.target.tagName === 'SELECT') {
+            pressed = false;
+        }
+    }, true);
+    window.addEventListener('pointermove', (event) => {
+        if (pressed && event.buttons === 0) {
+            release();
+        }
+    });
     return draw;
 }

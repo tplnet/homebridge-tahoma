@@ -1,3 +1,9 @@
+## 3.2.4-beta.1 (2026-12-25)
+
+### Fixed
+
+- **Plugin settings: a choice from a list takes effect right away**, e.g. a device or *Enter a name …* under *Settings for single devices*. Before, the page only showed the result after another click into the window. The same applied to the region of the Somfy account and the times of the low speed. Technical: `createDraw` in `homebridge-ui/public/dom.js` waits while the mouse button is pressed, but the list of a `<select>` belongs to the system and does not report the release
+
 ## 3.2.3 (2026-12-25)
 
 New plugin settings with a guided connection and a card for each device. Garage doors, gates and roller shutters show their real state in Apple Home. Your configuration stays as it is. Tested as 3.2.3-beta.1 to rc.3 in a separate test Homebridge and in the maintainer's live system (24 devices: roller shutters, awnings, lights, garage door), and by a user with a Rexel Energeasy Connect V2; the changes for venetian blinds are not tested with a real blind yet.
