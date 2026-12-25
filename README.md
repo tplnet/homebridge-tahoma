@@ -82,7 +82,7 @@ The focus is on **Somfy TaHoma**. Other devices and gateways get limited support
 |---|---|---|
 | **Supported** | Somfy TaHoma with the local API or the Somfy cloud | Developed for it and tested in the maintainer's home (local API with roller shutters, awnings, garage door and lights) |
 | **Limited support** | Devices of other brands on such a gateway (e.g. Atlantic heating and water heaters, Velux, Profalux), and all device types the maintainer does not have; [Rexel Energeasy Connect](#rexel-energeasy-connect-limited-support) with the local API | Expected to work, tested with simulated devices at most. Errors are fixed as far as possible with your logs |
-| **Not available** | The clouds of Atlantic / Thermor / Sauter **Cozytouch**, Hitachi **Hi Kumo**, **Flexom** and Rexel **Energeasy** | Version 3 has no connection to them, logs an error and does nothing; your accessories are kept. Use **version 2.x** (Homebridge UI → plugin → *Manage Version*) or the original [homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma) |
+| **Not available** | The clouds of Atlantic / Thermor / Sauter **Cozytouch**, Hitachi **Hi Kumo**, **Flexom** and Rexel **Energeasy** | The plugin does not connect to them: it logs an error and does nothing, your accessories are kept. Support would be possible in theory, as they use the same platform (Overkiz), but only with your help: somebody with such an account and devices who contributes and tests. If you would like to, please [open an issue](https://github.com/tplnet/homebridge-tahoma/issues) |
 
 ## Installation
 

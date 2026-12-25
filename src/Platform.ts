@@ -95,13 +95,12 @@ export class Platform implements DynamicPlatformPlugin {
                 }
             },
         });
-        // Version 3 supports Somfy TaHoma only (local API and Somfy cloud). Other Overkiz services are refused with a
-        // clear message; the platform then stays inactive, so the cached accessories are kept for a downgrade to 2.x.
+        // Somfy TaHoma only (local API and Somfy cloud). Other Overkiz services are refused with a
+        // clear message; the platform then stays inactive, so the cached accessories are kept.
         const service = String(config['service'] ?? 'somfy_europe').toLowerCase();
         if (!SOMFY_SERVICES.includes(service)) {
-            this.log.error(`The service '${config['service']}' is not supported anymore: version 3 of this plugin supports Somfy TaHoma `
-                + 'only (local API and Somfy cloud). To keep using it, install version 2.x (Homebridge UI → plugin → Manage Version) '
-                + 'or the original homebridge-tahoma. The plugin does nothing until then.');
+            this.log.error(`The service '${config['service']}' is not supported: this plugin connects to Somfy TaHoma only `
+                + '(local API and Somfy cloud). It does nothing, your accessories are kept. See "Supported systems" in the README.');
             return;
         }
         const clientConfig = (user: string, password: string, pin?: string) => ({
