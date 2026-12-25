@@ -6,6 +6,7 @@ Apple Home shows the real state again when a command did not get through. This a
 
 - **Lights and switches no longer stay on in Apple Home when the command did not get through.** After a command that failed or timed out, Apple Home shows the state the gateway reports again. The same applies to the brightness
 - **Roller shutters, awnings and blinds no longer stay at "Opening" or "Closing"** when a movement failed or timed out: the position where the device stopped is shown
+- **An unexpected error in one device no longer stops the whole child bridge.** Before, the bridge restarted and all devices were unavailable for a moment. The error is now written to the log and the other devices keep working. No device that causes this is known, it is a precaution
 - **Blinds with *Driven by a roller shutter motor*** moved back in the wrong direction after a movement, e.g. nearly open after closing. They now move back by 2 % at positions in between only, and stay closed when you close them. Not tested with a real blind
 - **Window handles:** low battery and fault are shown (not tested with a real device)
 - **Light sensors in complete darkness and new water heaters** no longer write a warning (*illegal value*) to the log

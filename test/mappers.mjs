@@ -849,6 +849,54 @@ await check('light sensor in darkness and new water heater: no warnings of the H
     }
     assert.deepEqual(warnings, []);
 });
+await check('an unexpected error in one device is logged and does not end the child bridge', async () => {
+    const uncaught = [];
+    const onUncaught = (error) => uncaught.push(error.message);
+    process.on('uncaughtException', onUncaught);
+    process.on('unhandledRejection', onUncaught);
+    const { default: Execution } = await dist('overkiz/models/Execution.js');
+    const { default: Action } = await dist('overkiz/models/Action.js');
+    const before = logs.length;
+    try {
+        class Faulty extends (await loadMapper('Light', 'TimedOnOffLight', 'X')) {
+            onStateChanged(name, value) {
+                if (name === 'core:BrokenState') {
+                    throw new Error('TEST broken state');
+                }
+                super.onStateChanged(name, value);
+            }
+        }
+        const { device } = await setup('Light', 'TimedOnOffLight', ['on', 'off'], [['core:OnOffState', 'off'], ['core:BrokenState', 0]]);
+        device.removeAllListeners('states');
+        const accessory = new hap.Accessory('Faulty', device.uuid);
+        const mapper = new Faulty(platform, accessory, device);
+        mapper.build();
+        // The faulty state comes first: the state after it is still shown
+        device.updateStates([{ name: 'core:BrokenState', type: 1, value: 1 }, { name: 'core:OnOffState', type: 3, value: 'on' }]);
+        await new Promise((r) => setTimeout(r, 200));
+        assert.equal(value(accessory, S.Switch, C.On), true);
+        // Tasks run later, failing right away or as a promise
+        mapper.later(() => { throw new Error('TEST later'); }, 0);
+        mapper.postpone(async () => { throw new Error('TEST postponed'); });
+        await new Promise((r) => setTimeout(r, 600));
+        // Result of a command for two devices: the second one is informed as well
+        const [first, second] = [new Action('io://1', []), new Action('io://2', [])];
+        const execution = new Execution('scene', first);
+        execution.addAction(second);
+        const errors = [];
+        const seen = [];
+        first.on('update', () => { throw new Error('TEST listener'); });
+        second.on('update', (state) => seen.push(state));
+        execution.onStateUpdate('COMPLETED', null, (error) => errors.push(error.message));
+        assert.deepEqual([errors, seen], [['TEST listener'], ['COMPLETED']]);
+    } finally {
+        process.off('uncaughtException', onUncaught);
+        process.off('unhandledRejection', onUncaught);
+    }
+    assert.deepEqual(uncaught, []);
+    const errors = logs.splice(before).filter((l) => l.startsWith('ERROR'));
+    assert.equal(errors.length, 4, errors.join('\n'));
+});
 // The failures above are logged on purpose
 for (let i = logs.length - 1; i >= 0; i--) {
     if (/(FAILED: (TEST|CMDCANCELLED)|TEST not sent)$/.test(logs[i])) {

@@ -156,7 +156,7 @@ export default class Client extends EventEmitter {
 
             // Auto remove execution in case of timeout (eg: listener event missed, listener registration fails)
             this.executionTimeouts[data.execId] = setTimeout(() => {
-                this.executionPool[data.execId]?.onStateUpdate(ExecutionState.TIMED_OUT, null);
+                this.executionPool[data.execId]?.onStateUpdate(ExecutionState.TIMED_OUT, null, this.onListenerError);
                 this.removeExecution(data.execId);
             }, EXEC_TIMEOUT);
 
@@ -165,6 +165,11 @@ export default class Client extends EventEmitter {
             throw new ExecutionError(ExecutionState.FAILED, error);
         }
     }
+
+    private readonly onListenerError = (error: unknown) => {
+        this.log.error('Unexpected error after a command, please report this:', error instanceof Error ? error.message : error);
+        this.log.debug(error instanceof Error ? String(error.stack) : String(error));
+    };
 
     private removeExecution(execId: string) {
         delete this.executionPool[execId];
@@ -240,7 +245,7 @@ export default class Client extends EventEmitter {
                     } else if (event.name === 'ExecutionStateChangedEvent') {
                         const execution = this.executionPool[event.execId];
                         if (execution) {
-                            execution.onStateUpdate(event.newState, event);
+                            execution.onStateUpdate(event.newState, event, this.onListenerError);
                             if (event.timeToNextState === -1 || TERMINAL_STATES.includes(event.newState)) {
                                 this.removeExecution(event.execId);
                             }

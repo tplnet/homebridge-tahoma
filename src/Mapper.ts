@@ -143,10 +143,27 @@ export default abstract class Mapper {
         if (this.postponeTimer !== null) {
             clearTimeout(this.postponeTimer);
         }
-        this.postponeTimer = setTimeout(() => {
+        this.postponeTimer = this.later(() => {
             this.postponeTimer = null;
-            task.bind(this, ...args)();
+            return task.bind(this, ...args)();
         }, 500);
+    }
+
+    /** setTimeout for a device: an unexpected error is logged. Nobody else would catch it, it would end the child bridge */
+    protected later(task: () => unknown, delay: number): NodeJS.Timeout {
+        return setTimeout(async () => {
+            try {
+                await task();
+            } catch (error) {
+                this.unexpectedError('Unexpected error', error);
+            }
+        }, delay);
+    }
+
+    /** One device must not stop the others: log an error of the plugin instead of ending the child bridge */
+    private unexpectedError(message: string, error: unknown) {
+        this.error(`${message}, please report this:`, error instanceof Error ? error.message : error);
+        this.debug(error instanceof Error ? error.stack : error);
     }
 
     protected async executeCommands(commands: Command | Array<Command> | undefined, standalone = false): Promise<Action> {
@@ -323,7 +340,12 @@ export default abstract class Mapper {
                 this.debug(state.name + ' => ' + state.value);
             }
             if (typeof this.onStateChanged === 'function') {
-                this.onStateChanged(state.name, state.value);
+                try {
+                    this.onStateChanged(state.name, state.value);
+                } catch (error) {
+                    // The other states are still shown
+                    this.unexpectedError(`Unable to show ${state.name} = ${JSON.stringify(state.value)}`, error);
+                }
             }
         });
     }

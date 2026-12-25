@@ -75,7 +75,7 @@ export default class GarageDoor extends Mapper {
                             value === Characteristics.TargetDoorState.CLOSED ? 'closed' : 'open',
                         );
                         if (this.cyclic) {
-                            setTimeout(() => {
+                            this.later(() => {
                                 this.onStateChanged(this.expectedStates[0], 'closed');
                             }, this.cycleDuration);
                         }
@@ -156,7 +156,7 @@ export default class GarageDoor extends Mapper {
      */
     private settle() {
         this.clearSettleTimer();
-        this.settleTimer = setTimeout(() => {
+        this.settleTimer = this.later(() => {
             this.settleTimer = null;
             if (!this.isMoving) {
                 return;

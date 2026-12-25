@@ -249,7 +249,7 @@ export default class RollerShutter extends Mapper {
         };
         restore();
         if (!this.stateless) {
-            setTimeout(restore, 300).unref();
+            this.later(restore, 300).unref();
         }
     }
 

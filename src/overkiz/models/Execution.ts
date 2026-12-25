@@ -57,8 +57,16 @@ export default class Execution extends EventEmitter {
         this.actions.push(action);
     }
 
-    onStateUpdate(state: ExecutionState, event: ExecutionStateEvent | null) {
-        this.emit('update', state, event);
+    /** onError: called when a listener fails, so an error of one device does not affect the others */
+    onStateUpdate(state: ExecutionState, event: ExecutionStateEvent | null, onError: (error: unknown) => void) {
+        const notify = (target: EventEmitter, newState: ExecutionState, data: object | null) => {
+            try {
+                target.emit('update', newState, data);
+            } catch (error) {
+                onError(error);
+            }
+        };
+        notify(this, state, event);
         const failedCommands = Array.isArray(event?.failedCommands) ? event.failedCommands : [];
         if (state === ExecutionState.FAILED && failedCommands.length > 0) {
             // Executions with several devices (e.g. an Apple Home scene): only the devices listed in
@@ -67,17 +75,17 @@ export default class Execution extends EventEmitter {
             this.actions.forEach((action) => {
                 const failure = failedCommands.find((c: { deviceURL: string }) => c.deviceURL === action.deviceURL);
                 if (failure) {
-                    action.emit('update', ExecutionState.FAILED, {
+                    notify(action, ExecutionState.FAILED, {
                         ...event,
                         ...failure,
                         failureType: failure.failureType ?? event!.failureType ?? failure.failureTypeCode ?? event!.failureTypeCode,
                     });
                 } else {
-                    action.emit('update', ExecutionState.COMPLETED, event);
+                    notify(action, ExecutionState.COMPLETED, event);
                 }
             });
         } else {
-            this.actions.forEach((action) => action.emit('update', state, event));
+            this.actions.forEach((action) => notify(action, state, event));
         }
     }
 }

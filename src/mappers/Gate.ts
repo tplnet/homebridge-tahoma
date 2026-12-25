@@ -92,7 +92,7 @@ export default class Gate extends GarageDoor {
                             value === Characteristics.LockTargetState.SECURED ? 'closed' : 'pedestrian',
                         );
                         if (this.cyclic) {
-                            setTimeout(() => {
+                            this.later(() => {
                                 this.onStateChanged('core:OpenClosedPedestrianState', 'closed');
                             }, this.cycleDuration);
                         }
