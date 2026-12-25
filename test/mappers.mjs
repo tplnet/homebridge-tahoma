@@ -397,6 +397,26 @@ await check('garage door: position still changes after COMPLETED → not shown a
     await settled();
     assert.deepEqual(shown(), [CLOSED, C.TargetDoorState.CLOSED]);
 });
+await check('garage door: "open" reported late while it is closing → still closing, open again if the command fails', async () => {
+    for (const end of ['closed', 'FAILED']) {
+        const { send, shown, report } = await door('GarageDoor', 'PositionableGarageDoor', [['core:OpenClosedUnknownState', 'closed'], ['core:ClosureState', 100]]);
+        const open = await send(C.TargetDoorState.OPEN);
+        open.emit('update', 'IN_PROGRESS');
+        const close = await send(C.TargetDoorState.CLOSED);
+        close.emit('update', 'IN_PROGRESS');
+        open.emit('update', 'FAILED', { failureType: 'CMDCANCELLED' });
+        await report('core:OpenClosedUnknownState', 'open');
+        assert.deepEqual(shown(), [C.CurrentDoorState.CLOSING, C.TargetDoorState.CLOSED]);
+        if (end === 'closed') {
+            await report('core:OpenClosedUnknownState', 'closed');
+            close.emit('update', 'COMPLETED');
+            assert.deepEqual(shown(), [CLOSED, C.TargetDoorState.CLOSED]);
+        } else {
+            close.emit('update', 'FAILED', { failureType: 'TEST' });
+            assert.deepEqual(shown(), [OPEN, C.TargetDoorState.OPEN]);
+        }
+    }
+});
 await check('garage door: a new command after stopping is not disturbed', async () => {
     const { send, shown, report } = await door('GarageDoor', 'PositionableGarageDoor', openDoor);
     const action = await send(C.TargetDoorState.CLOSED);
@@ -815,6 +835,44 @@ await check('light and roller shutter: a replaced command that fails does not ch
     await sendOne(light, S.Switch, C.On, true);
     on.emit('update', 'FAILED', { failureType: 'CMDCANCELLED' });
     assert.equal(value(light, S.Switch, C.On), true);
+});
+await check('roller shutter and awning: a late target of the movement before does not move the slider back', async () => {
+    const target = (device, v) => device.updateStates([{ name: 'core:TargetClosureState', type: 1, value: v }]);
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    for (const [uiClass, widget, commands, reported] of [['RollerShutter', 'PositionableRollerShutter', ['setClosure'], (v) => 100 - v],
+        ['Awning', 'PositionableHorizontalAwning', ['setDeployment'], (v) => v]]) {
+        const { accessory, device } = await setup(uiClass, widget, commands, [['core:ClosureState', reported(100)], ['core:TargetClosureState', reported(100)]]);
+        const shown = () => value(accessory, S.WindowCovering, C.TargetPosition);
+        const [first] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, 0);
+        first.emit('update', 'IN_PROGRESS', {});
+        // New position, not sent yet: the slider waits for 500 ms
+        const request = sendOne(accessory, S.WindowCovering, C.TargetPosition, 19);
+        target(device, reported(0));
+        await wait(200);
+        assert.equal(shown(), 19, uiClass + ' before it is sent');
+        const [second] = await request;
+        // Sent, but not started; the movement before is cancelled
+        target(device, reported(1));
+        second.emit('update', 'TRANSMITTED', {});
+        first.emit('update', 'FAILED', { failureType: 'CMDCANCELLED' });
+        await wait(500);
+        assert.equal(shown(), 19, uiClass + ' before it starts');
+        // Started: the reported target counts again, e.g. stopped with the remote control
+        second.emit('update', 'IN_PROGRESS', {});
+        target(device, reported(19));
+        await wait(150);
+        assert.equal(shown(), 19);
+        second.emit('update', 'COMPLETED', {});
+        target(device, reported(42));
+        await wait(150);
+        assert.equal(shown(), 42, uiClass + ' stopped with the remote control');
+        // A fully open / closed request is sent at once and ends the waiting of a slider
+        const [third] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, 100);
+        third.emit('update', 'COMPLETED', {});
+        target(device, reported(60));
+        await wait(150);
+        assert.equal(shown(), 60, uiClass + ' remote control afterwards');
+    }
 });
 await check('blinds on a roller shutter motor: 2 % back at positions in between only, also with "reverse"', async () => {
     for (const reverse of [false, true]) {

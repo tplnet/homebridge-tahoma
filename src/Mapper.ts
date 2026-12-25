@@ -127,6 +127,7 @@ export default abstract class Mapper {
         return async (value: CharacteristicValue) => {
             if (this.debounceTimer !== null) {
                 clearTimeout(this.debounceTimer);
+                this.debounceTimer = null;
             }
             if (immediate.includes(value as T)) {
                 await task.bind(this, value as T)();
@@ -137,6 +138,11 @@ export default abstract class Mapper {
                 }, 500);
             }
         };
+    }
+
+    /** A value set in Apple Home waits to be sent (sliders: 500 ms) */
+    protected get hasPendingRequest() {
+        return this.debounceTimer !== null;
     }
 
     protected postpone(task: (...args: any[]) => unknown, ...args: unknown[]) {

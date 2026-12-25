@@ -53,6 +53,10 @@ export default class VenetianBlind extends RollerShutter {
         return service;
     }
 
+    protected get hasPendingRequest() {
+        return this.requestTimer !== null || super.hasPendingRequest;
+    }
+
     /**
      * A scene sets position and slat angle one right after the other. Collect both and send them as one action: some
      * motors stop when a second command follows while they start to move. Fully open / closed is sent after a short

@@ -21,6 +21,8 @@ export default class GarageDoor extends Mapper {
     /** Last door state shown while the door was not moving */
     private restingState: CharacteristicValue | undefined;
     private settleTimer: NodeJS.Timeout | null = null;
+    /** Target of the command that is still running (not for doors that close by themselves) */
+    private runningTarget: { value: CharacteristicValue } | undefined;
 
     protected cyclic!: boolean;
     protected cycleDuration!: number;
@@ -57,9 +59,23 @@ export default class GarageDoor extends Mapper {
             this.restingState = this.currentState?.value ?? undefined;
         }
         this.clearSettleTimer();
-        const action = await this.executeCommands(this.getTargetCommands(value));
+        const running = { value };
+        this.runningTarget = this.cyclic ? undefined : running;
+        const ended = () => {
+            if (this.runningTarget === running) {
+                this.runningTarget = undefined;
+            }
+        };
+        const action = await this.executeCommands(this.getTargetCommands(value)).catch((error) => {
+            ended();
+            throw error;
+        });
         this.latestAction = action;
         action.on('update', (state) => {
+            if ([ExecutionState.COMPLETED, ExecutionState.FAILED, ExecutionState.TIMED_OUT,
+                ExecutionState.NOT_TRANSMITTED].includes(state)) {
+                ended();
+            }
             switch (state) {
                 case ExecutionState.IN_PROGRESS:
                     if (value === Characteristics.TargetDoorState.OPEN) {
@@ -188,6 +204,12 @@ export default class GarageDoor extends Mapper {
         }
         let targetState;
         if (this.expectedStates.includes(name)) {
+            const closing = this.runningTarget?.value === Characteristics.TargetDoorState.CLOSED;
+            if (this.runningTarget && value !== (closing ? 'closed' : 'open')) {
+                // Still the state before this command, e.g. "open" of a door that has just been told to close (Somfy cloud:
+                // reported late). The end of the command shows the real state, whatever it is
+                return;
+            }
             switch (value) {
                 case 'open':
                     this.currentState?.updateValue(Characteristics.CurrentDoorState.OPEN);

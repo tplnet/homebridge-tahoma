@@ -5,7 +5,7 @@ export default class PositionableRollerShutterUno extends RollerShutter {
         switch(name) {
             case 'core:TargetClosureState':
                 if(this.isIdle) {
-                    this.targetPosition?.updateValue(this.reversedValue(value));
+                    this.updateTargetPosition(this.reversedValue(value));
                 }
                 this.updateCurrentPosition(this.reversedValue(value));
                 break;

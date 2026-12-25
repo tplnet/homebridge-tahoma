@@ -32,6 +32,9 @@ export default class RollerShutter extends Mapper {
 
     /** Last position requested in Apple Home, until the device is moved in another way */
     protected requestedPosition: number | undefined;
+    /** Number of the latest movement requested, and the one that has not started yet */
+    private movements = 0;
+    private notStartedMovement: number | undefined;
     /** The last command did not finish and the gateway has not reported a new target since: the target follows the position */
     protected targetLost = false;
 
@@ -146,8 +149,21 @@ export default class RollerShutter extends Mapper {
             clearTimeout(this.cancelTimeout);
         }
         const standalone = this.stateless && this.movementDuration > 0 && value !== 100 && value !== 0;
-        const action = await this.executeCommands(this.getTargetCommands(value), standalone);
+        const movement = ++this.movements;
+        this.notStartedMovement = movement;
+        const started = () => {
+            if (this.notStartedMovement === movement) {
+                this.notStartedMovement = undefined;
+            }
+        };
+        const action = await this.executeCommands(this.getTargetCommands(value), standalone).catch((error) => {
+            started();
+            throw error;
+        });
         action.on('update', (state, data) => {
+            if (![ExecutionState.INITIALIZED, ExecutionState.NOT_TRANSMITTED, ExecutionState.TRANSMITTED].includes(state)) {
+                started();
+            }
             const positionState = (value === 100 || value > ((this.currentPosition?.value as number) || 0)) ?
                 Characteristics.PositionState.INCREASING :
                 Characteristics.PositionState.DECREASING;
@@ -201,6 +217,7 @@ export default class RollerShutter extends Mapper {
             }
         });
         this.onNotFinished(action, () => {
+            started();
             this.positionState?.updateValue(Characteristics.PositionState.STOPPED);
             this.restoreTargetPosition(action);
         });
@@ -374,8 +391,16 @@ export default class RollerShutter extends Mapper {
         }
     }
 
-    /** The gateway reports a new target position */
+    /**
+     * The gateway reports a new target position. While a newer request waits or has not started yet, it still belongs to
+     * the movement before (Somfy cloud: reported up to 5 seconds late): showing it would move the slider back, and the
+     * Homebridge UI then even sends the old position again.
+     */
     protected updateTargetPosition(position: number) {
+        if (this.hasPendingRequest || this.notStartedMovement !== undefined) {
+            this.debug(`Reported target ${position}% belongs to the movement before, not shown`);
+            return;
+        }
         this.targetLost = false;
         this.targetPosition?.updateValue(position);
     }

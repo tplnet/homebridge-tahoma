@@ -1,3 +1,11 @@
+## 3.2.4-beta.5 (2026-12-25)
+
+### Fixed
+
+- **Roller shutters, awnings and blinds: the slider no longer jumps back when you choose a new position during a movement.** The gateway reported the target of the movement before a little late, mainly with the Somfy cloud. Apple Home showed it for a moment, and the Homebridge UI even sent the old position again
+- **Garage doors and gates: a door told to close while it is opening shows *Closing* right away.** Before, a late *open* of the movement before showed it as open until it was closed
+- **Somfy cloud: short outages while devices are moving (*Somfy cloud not reachable (ECONNRESET)*).** The plugin used connections the server had probably just closed. It now opens a new one for each request
+
 ## 3.2.4-beta.4 (2026-12-25)
 
 Only for the Somfy cloud; the local API is not affected.
