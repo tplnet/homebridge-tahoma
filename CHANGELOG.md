@@ -1,3 +1,11 @@
+## 3.2.4-beta.4 (2026-12-25)
+
+Only for the Somfy cloud; the local API is not affected.
+
+### Fixed
+
+- **Somfy cloud: garage doors, gates, lights and roller shutters no longer jump back to the old state right after a command.** The plugin took a normal step of every command (*NOT_TRANSMITTED*) for a failure and ignored its result. Devices without position feedback (RTS) did not follow at all
+
 ## 3.2.4-beta.3 (2026-12-25)
 
 Apple Home shows the real state again when a command did not get through (roller shutters, awnings, lights), a gateway that is still starting no longer needs a restart of Homebridge, and an error in one device no longer stops the others. In addition fixes for devices without position feedback (RTS), heating and water heating; the maintainer has none of these devices, they are tested with simulated devices only.

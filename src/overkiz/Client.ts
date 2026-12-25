@@ -244,9 +244,15 @@ export default class Client extends EventEmitter {
                         this.devices[event.deviceURL]?.updateStates(event.deviceStates);
                     } else if (event.name === 'ExecutionStateChangedEvent') {
                         const execution = this.executionPool[event.execId];
-                        if (execution) {
-                            execution.onStateUpdate(event.newState, event, this.onListenerError);
-                            if (event.timeToNextState === -1 || TERMINAL_STATES.includes(event.newState)) {
+                        const final = event.timeToNextState === -1;
+                        if (execution && event.newState === ExecutionState.NOT_TRANSMITTED && !final) {
+                            // Somfy cloud: a normal step of every command (INITIALIZED, NOT_TRANSMITTED, TRANSMITTED, ...)
+                            this.log.debug('Execution ' + event.execId + ' ' + event.newState);
+                        } else if (execution) {
+                            // Accepted, the gateway carries it out later by itself: nothing follows for this execution
+                            const queued = final && event.newState === 'QUEUED_GATEWAY_SIDE';
+                            execution.onStateUpdate(queued ? ExecutionState.COMPLETED : event.newState, event, this.onListenerError);
+                            if (final || TERMINAL_STATES.includes(event.newState)) {
                                 this.removeExecution(event.execId);
                             }
                         }
