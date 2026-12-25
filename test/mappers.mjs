@@ -874,6 +874,45 @@ await check('roller shutter and awning: a late target of the movement before doe
         assert.equal(shown(), 60, uiClass + ' remote control afterwards');
     }
 });
+await check('roller shutter: stopped somewhere else than requested → the position is the target, not without feedback', async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const states = (device, ...list) => device.updateStates(list.map(([name, value]) => ({ name, type: 1, value })));
+    for (const order of ['completed first', 'completed last', 'no feedback']) {
+        const { accessory, device } = await setup('RollerShutter', 'PositionableRollerShutter', ['setClosure'],
+            [['core:ClosureState', 51], ['core:TargetClosureState', 51], ['core:MovingState', false]]);
+        const shown = () => windowOf(accessory).slice(0, 2);
+        const [action] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, 14);
+        action.emit('update', 'IN_PROGRESS', {});
+        if (order === 'no feedback') {
+            action.emit('update', 'COMPLETED', {});
+            await wait(500);
+            assert.deepEqual(shown(), [49, 14], order);
+            continue;
+        }
+        states(device, ['core:TargetClosureState', 86], ['core:MovingState', true]);
+        await wait(150);
+        if (order === 'completed first') {
+            action.emit('update', 'COMPLETED', {});
+        }
+        // The position may arrive after the end of the movement
+        states(device, ['core:MovingState', false]);
+        await wait(500);
+        states(device, ['core:ClosureState', 100]);
+        await wait(150);
+        if (order === 'completed last') {
+            assert.deepEqual(shown(), [0, 14], 'the command is still running');
+            action.emit('update', 'COMPLETED', {});
+            await wait(400);
+        }
+        assert.deepEqual(shown(), [0, 0], order);
+        // The next movement is shown as usual
+        const [next] = await sendOne(accessory, S.WindowCovering, C.TargetPosition, 30);
+        next.emit('update', 'IN_PROGRESS', {});
+        states(device, ['core:TargetClosureState', 70], ['core:MovingState', true]);
+        await wait(500);
+        assert.deepEqual(shown(), [0, 30], order);
+    }
+});
 await check('blinds on a roller shutter motor: 2 % back at positions in between only, also with "reverse"', async () => {
     for (const reverse of [false, true]) {
         platform.devicesConfig.VenetianBlind = { key: 'VenetianBlind', blindsOnRollerShutter: true, reverse };

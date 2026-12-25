@@ -5,7 +5,7 @@ import Mapper from '../Mapper.js';
 import { MyPositionCharacteristic } from '../CustomCharacteristics.js';
 import { TravelTime } from './travelTime.js';
 import type { CharacteristicValue } from 'homebridge';
-import type { Action, StateValue } from '../overkiz/index.js';
+import type { Action, State, StateValue } from '../overkiz/index.js';
 import type { DeviceConfig } from '../Platform.js';
 
 export default class RollerShutter extends Mapper {
@@ -35,6 +35,8 @@ export default class RollerShutter extends Mapper {
     /** Number of the latest movement requested, and the one that has not started yet */
     private movements = 0;
     private notStartedMovement: number | undefined;
+    /** The gateway has reported that the device stands still since the last command */
+    private stopped = false;
     /** The last command did not finish and the gateway has not reported a new target since: the target follows the position */
     protected targetLost = false;
 
@@ -145,6 +147,7 @@ export default class RollerShutter extends Mapper {
     async setTargetPosition(value: number) {
         this.requestedPosition = value;
         this.targetLost = false;
+        this.stopped = false;
         if (this.cancelTimeout !== null) {
             clearTimeout(this.cancelTimeout);
         }
@@ -188,6 +191,9 @@ export default class RollerShutter extends Mapper {
                     break;
                 case ExecutionState.COMPLETED:
                     this.positionState?.updateValue(Characteristics.PositionState.STOPPED);
+                    if (this.stopped) {
+                        this.settleTarget();
+                    }
                     if (this.stateless) {
                         if (this.defaultPosition) {
                             this.currentPosition?.updateValue(this.defaultPosition);
@@ -389,6 +395,34 @@ export default class RollerShutter extends Mapper {
         if (!this.stateless) {
             this.later(restore, 300).unref();
         }
+    }
+
+    protected onStatesChanged(states: Array<State>, init = false) {
+        super.onStatesChanged(states, init);
+        const moving = states.find((state) => state.name === 'core:MovingState');
+        if (!init && moving) {
+            this.stopped = moving.value === false;
+            if (this.stopped) {
+                this.settleTarget();
+            }
+        }
+    }
+
+    /**
+     * The device stands still, but not where it should (some motors do not follow a new target while closing, although the
+     * gateway accepts it): where it is, is the target as well. Otherwise Apple Home shows "Opening" / "Closing" until the
+     * next movement. Only when the gateway says that it stopped, not when no feedback arrives after a command. A little
+     * later, because position and end of the command may follow.
+     */
+    private settleTarget() {
+        this.later(() => {
+            if (this.stopped && this.isIdle && !this.hasPendingRequest && this.currentPosition
+                && this.currentPosition.value !== this.targetPosition?.value) {
+                this.debug(`Stopped at ${this.currentPosition.value}% instead of ${this.targetPosition?.value}%`);
+                this.targetLost = true;
+                this.targetPosition?.updateValue(this.currentPosition.value);
+            }
+        }, 300).unref();
     }
 
     /**

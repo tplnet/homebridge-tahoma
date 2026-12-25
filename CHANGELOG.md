@@ -1,3 +1,9 @@
+## 3.2.4-beta.6 (2026-12-25)
+
+### Fixed
+
+- **Roller shutters, awnings and blinds that stop somewhere else than requested no longer stay at "Opening" or "Closing".** Some motors do not follow a new position while they are closing and close completely, in the TaHoma app as well. Apple Home now shows where the device really is
+
 ## 3.2.4-beta.5 (2026-12-25)
 
 ### Fixed
