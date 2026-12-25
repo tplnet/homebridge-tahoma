@@ -8,7 +8,7 @@ body:
         To support a device, the commands and states the gateway offers for it are needed. The plugin can log them:
         open the plugin settings, click *Edit* next to the device in the *Connection* tab (Somfy cloud: *Settings* → *Add a device*) and switch on *Debug log for this device*,
         restart the bridge and copy the lines "Device details", "Commands" and "States" of this device below.
-        Only devices connected to a **Somfy TaHoma** gateway (or Rexel Energeasy Connect with the local API) are supported.
+        For devices connected to a **Somfy TaHoma** gateway (or Rexel Energeasy Connect with the local API). Devices of other brands get limited support where they appear compatible.
   - type: input
     id: device
     attributes:

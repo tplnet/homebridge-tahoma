@@ -11,7 +11,7 @@
 | `Gateway not reachable (…) – it may be offline or restarting` | Logged once per outage; the plugin reconnects by itself and logs `Gateway reachable again` |
 | `Somfy cloud login rejected … Next login attempt in …` | Wrong account e-mail or password (or a temporary problem of the Somfy cloud). The plugin waits before the next attempt (1 min, then longer) so that the account is not locked |
 | `Somfy cloud rate limit reached` / `429 QUOTA_EXCEEDED` | Increase `refreshPeriod` (default 1440) or set it to `0` – or switch to the [local API](../README.md#local-api-recommended) |
-| `The service '…' is not supported anymore` | Version 3 supports Somfy TaHoma only. For Cozytouch, Hi Kumo, Flexom or the Energeasy cloud install version 2.x (Homebridge UI → plugin → *Manage Version*). Energeasy Connect V2 or newer: use the [local API](../README.md#local-api-recommended) |
+| `The service '…' is not supported anymore` | Version 3 connects to Somfy TaHoma (local API or Somfy cloud). For Cozytouch, Hi Kumo, Flexom or the Energeasy cloud install version 2.x (Homebridge UI → plugin → *Manage Version*). Energeasy Connect V2 or newer: use the [local API](../README.md#local-api-recommended) |
 | Changes made with a remote are not shown | RTS devices cannot report their state at all. io devices normally report within seconds – see [Device state not updated](#device-state-not-updated-eg-garage-door) |
 | Accessories disappeared after installing this plugin | Both plugins were installed at the same time – restore your backup and follow [Migrating](../README.md#migrating-from-homebridge-tahoma) |
 

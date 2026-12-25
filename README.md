@@ -20,7 +20,7 @@ Control your **Somfy TaHoma** devices – roller shutters, blinds, awnings, gate
 
 *What is Homebridge?* A free, open-source program that runs at home (e.g. on a Raspberry Pi or a NAS) and brings devices without built-in Apple Home support into the Home app. This plugin connects it to your Somfy TaHoma gateway.
 
-For **Somfy TaHoma** / TaHoma Switch / Connexoon – via the **local API** of your TaHoma gateway or via the Somfy cloud. **Rexel Energeasy Connect** (V2 or newer) works via the local API, with [limited support](#rexel-energeasy-connect-limited-support). Other Overkiz based services (Cozytouch, Hi Kumo, Flexom, Energeasy cloud): see [Somfy TaHoma only](#somfy-tahoma-only-version-3).
+For **Somfy TaHoma** / TaHoma Switch / Connexoon – via the **local API** of your TaHoma gateway or via the Somfy cloud. **Rexel Energeasy Connect** (V2 or newer) works via the local API, with [limited support](#rexel-energeasy-connect-limited-support). Other Overkiz based services (Cozytouch, Hi Kumo, Flexom, Energeasy cloud): see [Supported systems](#supported-systems).
 
 > Based on [dubocr/homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma) by Romain Duboc, maintained independently. Since version 3 the API client is built in (derived from [dubocr/overkiz-client](https://github.com/dubocr/overkiz-client)); it uses only Node.js built-ins and one small package for the gateway search.
 > It is a **drop-in replacement**: the platform name stays `Tahoma`, so your configuration and your accessories in Apple Home are kept – see [Migrating](#migrating-from-homebridge-tahoma).
@@ -74,12 +74,15 @@ For **Somfy TaHoma** / TaHoma Switch / Connexoon – via the **local API** of yo
 | `somfy_australia` | Somfy Australia | Connexoon RTS and other products in Australia |
 | `somfy_north_america` | Somfy North America | TaHoma and other products in North America |
 
-### Somfy TaHoma only (version 3)
+### Supported systems
 
-> [!IMPORTANT]
-> Version 3 supports **Somfy TaHoma only** – local API and Somfy cloud. Devices of other brands connected to a TaHoma gateway stay supported.
->
-> Atlantic / Thermor / Sauter **Cozytouch**, Hitachi **Hi Kumo**, **Flexom** and the cloud of Rexel **Energeasy** are no longer supported: they could not be tested by the maintainer. If you use one of them, stay on **version 2.x** (Homebridge UI → plugin → *Manage Version*) or use the original [homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma). Version 3 logs an error and does nothing with these services – your accessories are kept for the downgrade.
+The focus is on **Somfy TaHoma**. Other devices and gateways get limited support where they appear compatible:
+
+| | What | Meaning |
+|---|---|---|
+| **Supported** | Somfy TaHoma with the local API or the Somfy cloud | Developed for it and tested in the maintainer's home (local API with roller shutters, awnings, garage door and lights) |
+| **Limited support** | Devices of other brands on such a gateway (e.g. Atlantic heating and water heaters, Velux, Profalux), and all device types the maintainer does not have; [Rexel Energeasy Connect](#rexel-energeasy-connect-limited-support) with the local API | Expected to work, tested with simulated devices at most. Errors are fixed as far as possible with your logs |
+| **Not available** | The clouds of Atlantic / Thermor / Sauter **Cozytouch**, Hitachi **Hi Kumo**, **Flexom** and Rexel **Energeasy** | Version 3 has no connection to them, logs an error and does nothing; your accessories are kept. Use **version 2.x** (Homebridge UI → plugin → *Manage Version*) or the original [homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma) |
 
 ## Installation
 
@@ -182,7 +185,7 @@ Energeasy Connect gateways (V2 or newer) are based on the same platform (Overkiz
 
 ## Supported devices
 
-Roller shutters, exterior and interior venetian blinds, adjustable slats, awnings, pergolas, screens, curtains, swinging shutters, windows and window handles, garage doors and gates, door locks, lights and on/off switches, sirens and alarms, heating (Somfy thermostats and valves, Atlantic io heaters and towel dryers), water heaters, ventilation, and sensors for temperature, humidity, light, air quality, smoke, water, rain, contact, occupancy and electricity consumption.
+Roller shutters, exterior and interior venetian blinds, adjustable slats, awnings, pergolas, screens, curtains, swinging shutters, windows and window handles, garage doors and gates, door locks, lights and on/off switches, sirens and alarms, heating (Somfy thermostats and valves, Atlantic io heaters and towel dryers), water heaters, ventilation, and sensors for temperature, humidity, light, air quality, smoke, water, rain, contact, occupancy and electricity consumption. Which of them are tested with real devices: see [Supported systems](#supported-systems).
 
 A device type that is not supported shows up in the log as *"… not supported"*. Please [open an issue](https://github.com/tplnet/homebridge-tahoma/issues) with that log line and the device's widget name.
 

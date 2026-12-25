@@ -10,6 +10,10 @@ More small fixes for heating and water heating, found with automatic tests for t
 - **Water heater *AtlanticDomesticHotWaterProductionV2_SPLIT*:** absence and boost switched on elsewhere are shown. Before, this needed a restart
 - **Exterior heating:** the switch in Apple Home follows the device, e.g. after using the remote control
 
+### Changed
+
+- **README and settings: limited support instead of "Somfy TaHoma only".** The focus stays on Somfy TaHoma. Compatible devices of other brands on the gateway and Rexel Energeasy Connect (local API) get limited support, the clouds of Cozytouch, Hi Kumo, Flexom and Energeasy remain unavailable in version 3
+
 Technical: `Device.updateStates` also hands on changed states of the type object; new cases in `test/mappers.mjs` for Atlantic heaters, towel dryer, Pass APC, Somfy heating interface, water tank and exterior heating.
 
 ## 3.2.4-beta.2 (2026-12-25)

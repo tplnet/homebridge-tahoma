@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         This is a private hobby project: ideas are welcome, but there is no guarantee that they will be implemented.
-        Only Somfy TaHoma (local API and Somfy cloud) is supported. Note that Apple Home limits what an accessory can show and do.
+        The focus is on Somfy TaHoma (local API and Somfy cloud), and the plugin should stay simple: not every request can be implemented. Note that Apple Home limits what an accessory can show and do.
   - type: textarea
     id: idea
     attributes:

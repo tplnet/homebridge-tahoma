@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for reporting! Please check [troubleshooting](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md) first.
-        This is a private hobby project: reports are handled best effort, without guarantee. The plugin is tested with Somfy TaHoma only.
+        This is a private hobby project: reports are handled best effort, without guarantee. The plugin is made for Somfy TaHoma; other compatible devices and gateways get limited support, because the maintainer cannot test them.
         **Security problems:** please don't open an issue, use *Security* → *Report a vulnerability* instead.
   - type: textarea
     id: what-happened
