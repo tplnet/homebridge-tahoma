@@ -1,3 +1,39 @@
+## 3.2.3 (2026-12-25)
+
+New plugin settings with a guided connection and a card for each device. Garage doors, gates and roller shutters show their real state in Apple Home. Your configuration stays as it is. Tested as 3.2.3-beta.1 to rc.3 in a separate test Homebridge and in the maintainer's live system (24 devices: roller shutters, awnings, lights, garage door), and by a user with a Rexel Energeasy Connect V2; the changes for venetian blinds are not tested with a real blind yet.
+
+### Added
+
+- **Guided connection in the plugin settings.** For a new installation you choose between your home network (local API) and the Somfy cloud. With the local API the page searches for your gateway as soon as you confirm that Developer Mode is switched on, checks the token when you paste it and then lists your devices. The settings appear once your TaHoma is connected
+- **Overview of an existing connection** in the *Connection* tab: whether the connection works, the gateways, the token or password (hidden, an eye button shows it) and the devices in Apple Home. With the local API the connection is tested when you open the tab, with the Somfy cloud only when you click *Test login*
+- **A card for each device** (local API) with an icon and a switch that shows it in Apple Home or hides it. *Edit* opens the settings of the device. With more than eight devices the list is grouped by type
+- **Devices that are not supported yet are marked** in the device list, with a link to report them on GitHub. The link only contains the device type, no names and no gateway PIN
+- **Rexel Energeasy Connect (V2 or newer) works with the local API**, with [limited support](https://github.com/tplnet/homebridge-tahoma#rexel-energeasy-connect-limited-support): the maintainer has no such gateway. The Energeasy cloud is still not supported. Thanks to @Mehdib92 for testing it with a V2 gateway
+- **A second home** (e.g. a holiday home with its own Somfy account) is added in the *Connection* tab and can be named there
+- **A gateway with a new IP address** is recognised by its PIN when you search for gateways, and the new address can be taken over with a click
+
+### Changed
+
+- **New *Settings* tab instead of the long form.** You choose a device from a list instead of typing its name, and the page only shows the settings that fit it. Low speed at certain times, only certain TaHoma scenarios as switches and alarm zones can now be set there as well. Settings that only exist in the JSON config are kept
+- Switching an existing configuration between local API and Somfy cloud shows a warning before you save, because Apple Home then sees all devices as new ones
+- Somfy cloud: you choose the region of your account yourself, the page no longer sets Europe without asking. Existing configurations are not changed
+- A rejected token is explained in plain words instead of *Error 401*
+- The page uses the accent colour of your Homebridge theme, also in the dark theme
+
+### Fixed
+
+- **Garage doors and gates no longer stay at "Opening" or "Closing" in Apple Home** when a movement was aborted, timed out or was stopped with the remote control. A door that stopped on the way while closing is shown as *Stopped* about 10 seconds after its last movement, never as closed. A door stopped while opening is shown as *Open*
+- **A roller shutter that is fully closed no longer stays at 1 % in Apple Home.** This affected motors that report the end position slightly off (e.g. 99 %) and do not report their target position, for example Profalux Zigbee shutters. They are now shown as closed or fully open if the difference is 3 % at most, also after using the remote control. The same applies to awnings and pergolas. Thanks to @Mehdib92 for the report, the analysis and the test (#17)
+- **An empty device list no longer removes accessories.** If the gateway answered without any device, accessories could be removed from Apple Home when there were only one or two of them. Now nothing is removed and the log says so (*"Safety stop: the gateway reported no devices …"*)
+- **Scenes with position and slat angle of a venetian blind:** both values are now sent together. Before, the plugin sent two commands half a second apart and some motors stopped. Not tested with a real blind yet (reported in dubocr/homebridge-tahoma#541)
+- **"Reverse" now works for venetian blinds without position feedback (RTS).** If you set it for such a blind (or for its device type), the blind now moves the other way round – check the setting after the update. Not tested with a real blind yet (reported in dubocr/homebridge-tahoma#495)
+
+### Security
+
+- **The gateway PIN is no longer written to the log completely**, only its last four digits (`****-****-9012`), because logs are often copied into public issues. With the *Debug log* for all devices the complete PIN is shown; please black it out before you post such a log
+
+Technical details are in the sections of the release candidates and betas below.
+
 ## 3.2.3-rc.3 (2026-12-24)
 
 ### Changed
