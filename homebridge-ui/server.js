@@ -1,7 +1,7 @@
 /**
  * Server part of the plugin settings page (Homebridge UI custom UI).
  * Runs only while the settings of the plugin are open in the Homebridge UI, and acts only when asked by the page:
- * - /discover: search the local network for TaHoma gateways with Developer Mode (mDNS)
+ * - /discover: search the local network for TaHoma gateways, with and without Developer Mode (mDNS)
  * - /test: test the connection of all gateways of one configuration (local gateways or Somfy cloud)
  * - /conceal, /reveal: password and tokens of the configurations encrypted for saving ("enc:v1:…") and readable for
  *   the form, with the key of this installation in the Homebridge storage directory (created on the first save, see

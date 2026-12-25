@@ -177,7 +177,7 @@ export async function testInstallation(config: SetupConfig & { additionalGateway
     return { gateways, devices: [...devices.values()] };
 }
 
-/** Searches the local network for TaHoma gateways with Developer Mode */
+/** Searches the local network for TaHoma gateways, `developerMode` tells whether they offer the local API */
 export function findGateways(timeout = 6000): Promise<FoundGateway[]> {
     return discoverGateways(timeout);
 }

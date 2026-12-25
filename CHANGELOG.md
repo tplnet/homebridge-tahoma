@@ -2,6 +2,10 @@
 
 A gateway that is still starting no longer needs a restart of Homebridge, and the settings page recognises a TaHoma without Developer Mode.
 
+### Added
+
+- **Plugin settings: a TaHoma without Developer Mode is recognised.** The search shows the gateway and tells you that Developer Mode is probably switched off, instead of finding nothing. Tested with a simulated gateway only
+
 ### Fixed
 
 - **Local API: a gateway that reports no devices, e.g. while it is starting, is asked again automatically.** Before, this needed a restart of Homebridge. With several gateways the accessories of the empty one were removed from Apple Home; now they stay

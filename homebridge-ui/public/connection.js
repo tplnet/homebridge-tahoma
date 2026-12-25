@@ -26,6 +26,7 @@ function newView(config, isNew) {
         savedAccess: complete ? (serviceOf(config) === 'local' ? 'local' : 'cloud') : undefined,
         developerMode: complete && serviceOf(config) === 'local',
         searching: false, searched: false, searchError: undefined, found: [],
+        withoutDeveloperMode: [],           // gateways found that do not offer the local API
         tokens: {},                         // gateway address -> { key, checking, result }
         open: {},                           // <details> opened or closed by the user
         address: '',                        // address being entered
@@ -65,9 +66,12 @@ export function createConnectionPage(root, host) {
         own.searchError = undefined;
         draw();
         try {
-            own.found = await host.request('/discover');
+            const found = await host.request('/discover');
+            own.found = found.filter((gateway) => gateway.developerMode !== false);
+            own.withoutDeveloperMode = found.filter((gateway) => gateway.developerMode === false);
         } catch (error) {
             own.found = [];
+            own.withoutDeveloperMode = [];
             own.searchError = error?.message ?? String(error);
         }
         own.searching = false;
@@ -289,18 +293,28 @@ export function createConnectionPage(root, host) {
             : used.filter((address) => pinOf(address) === gateway.pin).map((address) => ({ gateway, address })));
         const others = view.found.filter((gateway) => !isUsed(config, gateway) && !moved.some((entry) => entry.gateway === gateway));
         const nothing = view.searched && view.found.length === 0;
+        // a gateway whose token works offers the local API, whatever it announces
+        const works = (gateway) => used.some((address) => (address === gateway.ip || pinOf(address) === gateway.pin) && resultOf(address)?.result?.ok);
+        const off = view.searching ? [] : view.withoutDeveloperMode.filter((gateway) => !works(gateway));
         const part = section(view.adding ? 'Gateways of this home' : 'Your gateway');
         if (view.adding) {
             part.append(h('p', {}, 'Switch on Developer Mode for the further gateway in the TaHoma app and create a token for it. All gateways of this '
                 + 'home are connected through your home network. A gateway in another place, e.g. a holiday home, is a second home instead.'));
         }
+        if (off.length > 0) {
+            part.append(...off.map((gateway) => h('p', { class: 'text-warning-emphasis' }, 'Gateway ' + gateway.pin + ' (' + gateway.ip
+                + ') is in your network, but does not offer the local API. Developer Mode is probably switched off.')),
+            h('p', { class: 'small' }, 'Switch it on in the TaHoma app (see above) and search again. The first square TaHoma box and the Connectivity '
+                + 'Kit have no local API. Use the Somfy cloud for them.'),
+            h('p', {}, button('Search again', 'btn-outline-primary btn-sm', search)));
+        }
         if (view.searching) {
             part.append(h('p', {}, spinner('Searching your home network …')));
         } else if (view.searchError) {
             part.append(h('p', { class: 'text-danger small' }, 'Search failed: ' + view.searchError));
-        } else if (view.adding && view.searched && others.length === 0 && moved.length === 0 && used.length === view.before.length) {
+        } else if (off.length === 0 && view.adding && view.searched && others.length === 0 && moved.length === 0 && used.length === view.before.length) {
             part.append(h('p', {}, 'No further gateway found. Check that Developer Mode is switched on for it, or enter its address below.'));
-        } else if (nothing && !view.adding) {
+        } else if (off.length === 0 && nothing && !view.adding) {
             part.append(h('p', {}, 'No gateway answered. That does not have to mean that Developer Mode is off: the search does not reach gateways in '
                 + 'another network or VLAN.'),
             h('ul', { class: 'small' }, h('li', {}, 'Check in the TaHoma app that Developer Mode is still on.'),
@@ -335,7 +349,7 @@ export function createConnectionPage(root, host) {
                 const gateway = { ip: address };
                 change(addresses().length === 0 ? applyGateway(host.config(), gateway) : addAdditionalGateway(host.config(), gateway));
             };
-            part.append(details('address', (used.length === 0 && nothing) || Boolean(view.searchError) || (view.adding && view.searched && others.length === 0
+            part.append(details('address', (used.length === 0 && nothing && off.length === 0) || Boolean(view.searchError) || (view.adding && view.searched && others.length === 0
                 && used.length === view.before.length),
                 used.length === 0 || view.adding ? 'Enter the address yourself' : 'Another gateway of this home (TaHoma 2.8: up to three)',
                 h('div', { class: 'd-flex flex-wrap gap-2 mt-2' },
