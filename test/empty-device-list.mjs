@@ -11,6 +11,7 @@ import * as hap from '@homebridge/hap-nodejs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = (p) => import(path.join(root, 'dist', p));
 const { Platform } = await dist('Platform.js');
+const { default: Client } = await dist('overkiz/Client.js');
 const { default: Device } = await dist('overkiz/models/Device.js');
 const storage = fs.mkdtempSync(path.join(os.tmpdir(), 'tahoma-empty-list-'));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -82,6 +83,19 @@ await check('Somfy cloud: kept, not asked again', async () => {
     assert.deepEqual(result.removed, []);
     assert.equal(result.asked[0], 1);
     assert.match(result.warnings.join('\n'), /Safety stop: the gateway reported no devices/);
+});
+await check('Somfy cloud: scenarios could not be loaded → their switches stay, not asked again', async () => {
+    const original = Client.prototype.getActionGroups;
+    Client.prototype.getActionGroups = () => Promise.reject('Error 500');
+    try {
+        // The switches of the scenarios are cached accessories that are not in the device list
+        const result = await start({ service: 'somfy_europe', user: 'test@example.com', exposeScenarios: true }, list(1, 14), [[list(1, 10)]]);
+        assert.deepEqual(result.removed, []);
+        assert.equal(result.asked[0], 1);
+        assert.match(result.warnings.join('\n'), /Unable to load scenarios/);
+    } finally {
+        Client.prototype.getActionGroups = original;
+    }
 });
 
 fs.rmSync(storage, { recursive: true, force: true });

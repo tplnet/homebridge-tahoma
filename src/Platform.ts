@@ -303,10 +303,13 @@ export class Platform implements DynamicPlatformPlugin {
             }
 
 
+            let scenariosFailed = false;
             if (this.exposeScenarios) {
                 // Scenarios are optional: a failure here must not abort device discovery
                 const actionGroups = await this.client.getActionGroups().catch((error) => {
-                    this.log.warn('Unable to load scenarios:', error);
+                    // Not "no scenarios": their switches would be removed from Apple Home
+                    scenariosFailed = true;
+                    this.log.warn('Unable to load scenarios, no accessory is removed until the next start:', error);
                     return [];
                 });
 
@@ -354,14 +357,14 @@ export class Platform implements DynamicPlatformPlugin {
 
             // Hidden on purpose (exclude, scenario list): removed. Missing from the gateway: safety stop applies.
             const noDevices = devices.length === 0;
-            const plan = planRemoval(this.accessories, new Set(uuids), hidden, incomplete, noDevices);
+            const plan = planRemoval(this.accessories, new Set(uuids), hidden, incomplete || scenariosFailed, noDevices);
             if (plan.hidden.length > 0) {
                 this.log.info('Remove hidden accessories (Hidden devices and scenarios): '
                     + plan.hidden.map((accessory) => accessory.displayName).join(', '));
                 this.api.unregisterPlatformAccessories(PLUGIN_NAME, PLATFORM_NAME, plan.hidden);
             }
-            if (plan.keepMissing && incomplete) {
-                this.log.debug('Kept while a gateway does not answer: '
+            if (plan.keepMissing && (incomplete || scenariosFailed)) {
+                this.log.debug('Kept while a gateway does not answer or the scenarios could not be loaded: '
                     + plan.missing.map((accessory) => accessory.displayName).join(', '));
             } else if (plan.keepMissing && noDevices) {
                 // Safety stop (Somfy cloud): an empty answer removes nothing, also with only one or two accessories
