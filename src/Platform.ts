@@ -52,6 +52,8 @@ export class Platform implements DynamicPlatformPlugin {
     /** Commands collected within 100 ms, one execution per gateway */
     private readonly executionPromises = new Map<Client, any>();
     private retryDelay = DEFAULT_RETRY_DELAY;
+    /** Gateways (index) that reported no devices at the last try: logged once */
+    private emptyGateways = new Set<number>();
     // UUIDs already mapped: a discovery retry after a partial failure must not build them twice
     // (that would attach duplicate state listeners)
     private readonly mapped = new Set<string>();
@@ -198,7 +200,20 @@ export class Platform implements DynamicPlatformPlugin {
                 this.log.warn(this.gatewayLabels[result.index] + ': ' + (result.error?.message ?? String(result.error))
                     + ' – its devices stay as they are until it answers again.');
             }
-            const incomplete = failed.length > 0;
+            // Local API: a gateway normally reports at least itself, so an empty list means that it is still starting. Treated
+            // like a gateway that does not answer. Not with the Somfy cloud: the list may only be read once per day.
+            const empty = results.filter((result) => result.error === undefined && result.client.isLocal && result.list.length === 0);
+            for (const result of empty) {
+                const message = this.gatewayLabels[result.index] + ' reported no devices (still starting?) – its accessories stay as they '
+                    + `are, next try in ${this.retryDelay} sec.`;
+                if (this.emptyGateways.has(result.index)) {
+                    this.log.debug(message);
+                } else {
+                    this.log.warn(message, 'Further tries are only shown in the debug log.');
+                }
+            }
+            this.emptyGateways = new Set(empty.map((result) => result.index));
+            const incomplete = failed.length > 0 || empty.length > 0;
             const devices = Array<Device>();
             const seen = new Set<string>();
             for (const result of results) {
@@ -215,7 +230,7 @@ export class Platform implements DynamicPlatformPlugin {
             }
             this.log.debug(devices.length + ' devices discovered');
             if (incomplete) {
-                // try again later for the gateways that did not answer
+                // try again later for the gateways that did not answer or reported no devices
                 setTimeout(this.discoverDevices.bind(this), this.retryDelay * 1000);
                 this.retryDelay = Math.min(this.retryDelay * 2, MAX_RETRY_DELAY);
             }
@@ -350,7 +365,7 @@ export class Platform implements DynamicPlatformPlugin {
                 this.log.debug('Kept while a gateway does not answer: '
                     + plan.missing.map((accessory) => accessory.displayName).join(', '));
             } else if (plan.keepMissing && noDevices) {
-                // Safety stop: an empty answer removes nothing, also with only one or two accessories
+                // Safety stop (Somfy cloud): an empty answer removes nothing, also with only one or two accessories
                 this.log.warn(`Safety stop: the gateway reported no devices, the ${plan.missing.length} accessories are kept: `
                     + plan.missing.map((accessory) => accessory.displayName).join(', ')
                     + '. They are checked again at the next start. If you removed all devices in the TaHoma app on purpose, '

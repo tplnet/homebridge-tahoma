@@ -1,3 +1,11 @@
+## 3.2.4-beta.4 (2026-12-25)
+
+A gateway that is still starting no longer needs a restart of Homebridge, and the settings page recognises a TaHoma without Developer Mode.
+
+### Fixed
+
+- **Local API: a gateway that reports no devices, e.g. while it is starting, is asked again automatically.** Before, this needed a restart of Homebridge. With several gateways the accessories of the empty one were removed from Apple Home; now they stay
+
 ## 3.2.4-beta.3 (2026-12-25)
 
 Apple Home shows the real state again when a command did not get through. This also concerns roller shutters, awnings and lights. In addition small fixes for heating and water heating, found with automatic tests for the remaining device types; the maintainer has none of these devices, they are tested with simulated devices only.

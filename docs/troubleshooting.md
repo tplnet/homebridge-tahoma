@@ -9,6 +9,7 @@
 | `Token rejected by the gateway (401)` | The token was revoked or mistyped – generate a new one in the TaHoma app |
 | `TLS error …` | Set `"tlsInsecure": true` and please open an issue with the message |
 | `Gateway not reachable (…) – it may be offline or restarting` | Logged once per outage; the plugin reconnects by itself and logs `Gateway reachable again` |
+| `… reported no devices (still starting?)` | Local API: the gateway answered without a single device, usually because it is still starting. Nothing is removed from Apple Home, the plugin asks again by itself (after 1 minute, then less often) and logs this only once. If it stays like this, restart the gateway |
 | `Somfy cloud login rejected … Next login attempt in …` | Wrong account e-mail or password (or a temporary problem of the Somfy cloud). The plugin waits before the next attempt (1 min, then longer) so that the account is not locked |
 | `Somfy cloud rate limit reached` / `429 QUOTA_EXCEEDED` | Increase `refreshPeriod` (default 1440) or set it to `0` – or switch to the [local API](../README.md#local-api-recommended) |
 | `The service '…' is not supported anymore` | Version 3 connects to Somfy TaHoma (local API or Somfy cloud). For Cozytouch, Hi Kumo, Flexom or the Energeasy cloud install version 2.x (Homebridge UI → plugin → *Manage Version*). Energeasy Connect V2 or newer: use the [local API](../README.md#local-api-recommended) |

@@ -2,7 +2,8 @@
  * Which cached accessories are removed after a device discovery.
  *
  * - hidden: devices the user hid on purpose (`exclude`) – always removed, a deliberate configuration change.
- * - missing: accessories the gateways no longer report (all kept while a gateway does not answer).
+ * - missing: accessories the gateways no longer report (all kept while a gateway does not answer or, with the
+ *   local API, reports no devices at all).
  *   If more than half of all accessories (at least 3) would
  *   disappear at once, something is probably wrong (gateway, changed IDs) – they are kept (safety stop).
  *   An empty device list is kept as well, whatever the number of accessories: a gateway that answers without
