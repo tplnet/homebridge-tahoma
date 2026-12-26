@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import globals from 'globals';
 import tseslint from '@typescript-eslint/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';
 
@@ -55,5 +56,14 @@ export default [
             // A promise nobody waits for must handle its own errors (no process-wide handlers)
             '@typescript-eslint/no-floating-promises': 'error',
         },
+    },
+    // The settings page: plain JavaScript in the browser, the Homebridge UI provides the object `homebridge`
+    {
+        files: ['homebridge-ui/public/**/*.js'],
+        languageOptions: { globals: { ...globals.browser, homebridge: 'readonly' } },
+    },
+    {
+        files: ['homebridge-ui/*.js'],
+        languageOptions: { globals: globals.node },
     },
 ];

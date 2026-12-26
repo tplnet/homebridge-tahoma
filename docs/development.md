@@ -9,6 +9,7 @@ npm ci --ignore-scripts
 npm run lint
 npm run build
 npm test             # needs the build; simulated gateway and Somfy cloud, no device needed
+npm run coverage     # the same tests with a coverage report, only for information
 npm run smoke        # starts Homebridge with the plugin (compatibility check)
 npm audit --omit=dev # must report 0 vulnerabilities
 ```
