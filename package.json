@@ -3,8 +3,8 @@
   "displayName": "Homebridge Somfy TaHoma (tplnet)",
   "type": "module",
   "version": "3.2.4",
-  "description": "Homebridge plugin for Somfy TaHoma (local API and Somfy cloud).",
-  "author": "Romain DUBOC <dubocr@gmail.com>",
+  "description": "Homebridge plugin for Somfy TaHoma (local API and Somfy cloud), with limited support for compatible devices of other brands and Rexel Energeasy Connect.",
+  "author": "tplnet",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -56,9 +56,6 @@
   "allowScripts": {
     "fsevents@2.3.3": true
   },
-  "contributors": [
-    "tplnet (maintainer)"
-  ],
   "publishConfig": {
     "access": "public",
     "provenance": true
