@@ -241,11 +241,12 @@ The package has no install scripts, and its runtime dependencies do not send dat
 - [Configuration](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/configuration.md) – all options, several gateways or accounts, settings for single devices (with screenshots of the settings form), beta versions
 - [Troubleshooting](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md) – common problems, debug log, reporting a problem
 - [Releasing](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/releasing.md) – for maintainers
+- [Development](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/development.md) – building, tests, rules for changes
 - [Changelog](CHANGELOG.md)
 
 ## Contributing
 
-Bug reports, device support requests and pull requests are welcome: <https://github.com/tplnet/homebridge-tahoma/issues>. What to include: see [Reporting a problem](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md#reporting-a-problem).
+Bug reports, device support requests and pull requests are welcome: <https://github.com/tplnet/homebridge-tahoma/issues>. What to include: see [Reporting a problem](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md#reporting-a-problem). For changes to the code see [Development](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/development.md).
 
 ## Releasing (maintainers)
 
