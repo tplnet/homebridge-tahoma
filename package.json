@@ -3,7 +3,7 @@
   "displayName": "Homebridge Somfy TaHoma (tplnet)",
   "type": "module",
   "version": "3.2.4",
-  "description": "Homebridge plugin for Somfy TaHoma (local API and Somfy cloud), with limited support for compatible devices of other brands and Rexel Energeasy Connect.",
+  "description": "Homebridge plugin for Somfy TaHoma (local API or Somfy cloud): shutters, blinds, awnings, gates, lights and heating in Apple Home. Limited support for Rexel Energeasy Connect and compatible devices of other brands, e.g. Atlantic, Velux, Profalux.",
   "author": "tplnet",
   "license": "Apache-2.0",
   "repository": {
