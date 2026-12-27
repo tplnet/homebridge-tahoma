@@ -230,7 +230,14 @@ All connections, and what is stored or sent: [docs/privacy.md](https://github.co
 
 ## Contributing
 
-Bug reports, device support requests and pull requests are welcome: <https://github.com/tplnet/homebridge-tahoma/issues>. What to include: see [Reporting a problem](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md#reporting-a-problem). For changes to the code see [Development](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/development.md).
+You can help to support more devices, also without programming:
+
+- **Tell us what works:** the device and its type from the log are enough, especially for devices the maintainer does not have (venetian blinds, door locks, heating, other brands). Use the [device report](https://github.com/tplnet/homebridge-tahoma/issues/new?template=2_device_report.yml).
+- **Send a debug log** of a device that is missing or behaves wrongly, see [Reporting a problem](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md#reporting-a-problem).
+- **Test a beta** and tell us whether your devices still work, see [Beta versions](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/configuration.md#beta-versions).
+- **Contribute code:** see [Development](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/development.md). Please open an issue before a larger change.
+
+All reports and requests: <https://github.com/tplnet/homebridge-tahoma/issues>. There is no guarantee that a request will be implemented, see the [disclaimer](#disclaimer).
 
 ## Releasing (maintainers)
 
