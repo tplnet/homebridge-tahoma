@@ -14,7 +14,7 @@
 | `Somfy cloud rate limit reached` / `429 QUOTA_EXCEEDED` | Increase `refreshPeriod` (default 1440) or set it to `0` – or switch to the [local API](../README.md#local-api-recommended) |
 | `The service '…' is not supported` | The plugin connects to Somfy TaHoma only (local API or Somfy cloud). The clouds of Cozytouch, Hi Kumo, Flexom and Energeasy are not available. They would be possible in theory, but only with somebody who contributes and tests, see [Supported systems](../README.md#supported-systems). Energeasy Connect V2 or newer: use the [local API](../README.md#local-api-recommended) |
 | Changes made with a remote are not shown | RTS devices cannot report their state at all. io devices normally report within seconds – see [Device state not updated](#device-state-not-updated-eg-garage-door) |
-| Accessories disappeared after installing this plugin | Both plugins were installed at the same time – restore your backup and follow [Migrating](../README.md#migrating-from-homebridge-tahoma) |
+| Accessories disappeared after installing this plugin | Both plugins were installed at the same time – restore your backup and follow [Migrating](migrating.md) |
 
 The normal log shows only the last four digits of a gateway PIN (`****-****-9012`). With `"debug": true` it is shown completely.
 

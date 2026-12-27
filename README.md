@@ -98,12 +98,9 @@ Then add the platform to your `config.json` (see [Configuration](#configuration)
 
 ## Migrating from homebridge-tahoma
 
-> **Important:** never have both plugins installed at the same time. Homebridge only hands the cached accessories over to the new plugin if exactly one plugin provides the `Tahoma` platform. With both installed it removes them as orphaned – and Apple Home loses the rooms, scenes and automations of these accessories.
+Your configuration and your accessories in Apple Home are kept. Leave the `Tahoma` settings unchanged, back up Homebridge, uninstall `homebridge-tahoma`, **then** install `@tplnet/homebridge-tahoma` and restart.
 
-1. Back up Homebridge (Homebridge UI → *Settings* → *Backup*).
-2. **First** uninstall `homebridge-tahoma`, **then** install `@tplnet/homebridge-tahoma`.
-3. Keep your existing `Tahoma` platform block in `config.json` unchanged (same `service`, same credentials – switching between cloud and local API changes the device identifiers).
-4. Restart Homebridge. For each accessory the log shows *"it seems like the plugin name changed from 'homebridge-tahoma' to '@tplnet/homebridge-tahoma'"* – the accessories have been taken over.
+> **Important:** never have both plugins installed at the same time, otherwise Apple Home loses the rooms, scenes and automations of these accessories. Step by step: [docs/migrating.md](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/migrating.md).
 
 ## Configuration
 
@@ -195,51 +192,35 @@ Common problems and what to do – gateway not found, certificate errors, `429 Q
 
 ## Compatibility and security
 
-This plugin is kept compatible with the **newest Homebridge release** and free of **known vulnerabilities (CVEs)** and **malware**:
+- **Newest Homebridge:** tested weekly and before every release with the latest Homebridge version and its beta, on Node.js 22, 24 and 26 ([workflow](https://github.com/tplnet/homebridge-tahoma/actions/workflows/compat.yml)).
+- **No known vulnerabilities:** a release with a known vulnerability (CVE) in its runtime dependencies is not published.
+- **Malware scan:** all dependencies and the package itself, weekly and before every release ([workflow](https://github.com/tplnet/homebridge-tahoma/actions/workflows/malware.yml)).
+- **Up-to-date dependencies:** weekly updates by Dependabot, each with all checks.
+- **Code analysis:** [CodeQL](https://github.com/tplnet/homebridge-tahoma/actions/workflows/codeql.yml) on every change, security practices rated by [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/tplnet/homebridge-tahoma).
+- **Protected releases:** published with provenance, and only after the maintainer approves them.
+- **Token and password encrypted** in `config.json` when saved in the plugin settings.
+- **Only your gateway** (local API): the plugin checks the certificate, with the gateway PIN another device in the network cannot pose as your gateway.
 
-- **Weekly and on every dependency change** the [Compatibility & CVE check](https://github.com/tplnet/homebridge-tahoma/actions/workflows/compat.yml) workflow
-  - runs `npm audit` – any known vulnerability in the runtime dependencies fails the check,
-  - builds the plugin and starts it with **homebridge@latest** and **homebridge@beta** on Node.js 22, 24 and 26 (`npm run smoke`): the plugin must load, be accepted as compatible (`engines`) and initialise without errors.
-- **Every release** runs the same CVE, malware and Homebridge checks before the version is staged on npm – a release with a known vulnerability, malware or an incompatibility is not published.
-- **Malware scan** ([workflow](https://github.com/tplnet/homebridge-tahoma/actions/workflows/malware.yml), weekly, on every dependency change and before every release): [OSV-Scanner](https://google.github.io/osv-scanner/) checks all dependencies against the list of **known malicious npm packages**, and [ClamAV](https://www.clamav.net/) scans the package as it is published plus all installed dependencies for **malware**. Dependencies are installed with `npm ci --ignore-scripts`, so their install scripts never run in the build.
-- **Dependabot** opens weekly pull requests for dependency and GitHub Actions updates. Each of them runs CI and the full compatibility & CVE check (Homebridge latest/beta, Node.js 22/24/26) – when all checks are green, the update can simply be merged.
-- **Code analysis:** [CodeQL](https://github.com/tplnet/homebridge-tahoma/actions/workflows/codeql.yml) checks the code for typical security problems on every change and weekly; [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/tplnet/homebridge-tahoma) rates the security practices of the project.
-- **Build and release chain:** all GitHub Actions are pinned to a fixed version (commit), every workflow gets read-only access unless it needs more, `npm audit signatures` verifies the registry signatures and provenance of all dependencies, and releases are published with npm Trusted Publishing and provenance – each version is staged and only goes live after the maintainer approves it. Release tags can only be created by the maintainer.
-- **Token and password encrypted** (since 3.2): the plugin settings save them in `config.json` as `"enc:v1:…"` (AES-256-GCM) instead of plain text, with a random key of your installation in the file `tahoma-secret.key` in the Homebridge storage directory, readable only by the Homebridge user (the plugin restricts it again if a restored backup made it readable for others). A copy or screenshot of `config.json` does not reveal them. [Details](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/configuration.md#password-and-token-in-configjson)
-- **Only your gateway** (local API): its certificate is checked against the Overkiz root CA built into the plugin, and – with the gateway PIN, which the *Connection* tab fills in also for a gateway given by its IP address (since 3.2) – it must be the certificate of exactly your gateway. Another device in the network cannot pose as it.
-
-Found a security issue? Please report it privately via GitHub (*Security* → *Report a vulnerability*) instead of a public issue.
+How this works in detail: [docs/security.md](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/security.md). Found a security issue? Please report it privately via GitHub (*Security* → *Report a vulnerability*) instead of a public issue.
 
 ## Privacy
 
 This plugin collects **no data about you** and contains **no telemetry, analytics or tracking**. It does not connect to the author or any other third party.
 
-Network connections depend on the selected `service`:
+- **Local API:** connects only to your TaHoma gateway. **Nothing leaves your home network.**
+- **Somfy cloud:** connects only to the Somfy server of your region.
+- **Credentials** stay in the `config.json` of your Homebridge; the token and password are never written to the log.
+- **Commands** carry a label with the device name (e.g. *"Kitchen - Close 100% - Apple Home"*). With the Somfy cloud it is sent to Somfy and shown in the history of the TaHoma app.
 
-| Service | Connections |
-|---|---|
-| `local` | Only to **your TaHoma gateway in your home network** (HTTPS, port 8443), plus an mDNS lookup in the local network when the gateway is configured by its PIN. **Nothing leaves your network.** |
-| `somfy_europe` | Only to the Somfy cloud server `https://ha101-1.overkiz.com` (HTTPS) |
-| `somfy_australia` | Only to the Somfy cloud server `https://ha201-1.overkiz.com` (HTTPS) |
-| `somfy_north_america` | Only to the Somfy cloud server `https://ha401-1.overkiz.com` (HTTPS) |
-
-The addresses are fixed in the code ([`src/overkiz/CloudApiClient.ts`](https://github.com/tplnet/homebridge-tahoma/blob/main/src/overkiz/CloudApiClient.ts)); all requests go to the Overkiz end-user API under `/enduser-mobile-web/`. The certificate of the local gateway is checked against the Overkiz root CA, which is built into the plugin – it is not downloaded.
-
-The **Connection** tab of the plugin settings uses the same connections. Local API: it searches your network after you confirmed that Developer Mode is switched on, checks a token when you enter it, and tests a configured gateway when you open the settings. Somfy cloud: only when you click *Test login*.
-
-What is stored or sent:
-
-- **Credentials** (gateway PIN/IP and token, or account e-mail and password) are kept in Homebridge's `config.json`, like for every Homebridge plugin. The plugin does not store them anywhere else and never writes the token or password to the log. Since version 3.2 the plugin settings save the **token and password encrypted** (`"enc:v1:…"`) instead of plain text, with a random key of your installation in the file `tahoma-secret.key` in the Homebridge storage directory. A copy or screenshot of `config.json` does not reveal them; a Homebridge backup contains the key file as well, so keep backups private as before. Plain values entered in the JSON config still work. [Details](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/configuration.md#password-and-token-in-configjson)
-- **Accessory cache**: Homebridge stores device names and IDs in its accessory cache.
-- **Log**: operational messages (commands, states, errors) go to the Homebridge log; with `"debug": true` also the requested gateway paths.
-- **Command label**: each command carries a label made of the device name, the command and *"Apple Home"* (e.g. *"Bad - Close 100% - Apple Home"*). With the local API it stays on your gateway; the TaHoma app does not show these commands in its history. With the Somfy cloud it is sent to Somfy and shown in the history of the TaHoma app.
-
-The package has no install scripts, and its runtime dependencies do not send data anywhere either.
+All connections, and what is stored or sent: [docs/privacy.md](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/privacy.md).
 
 ## Documentation
 
 - [Configuration](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/configuration.md) – all options, several gateways or accounts, settings for single devices (with screenshots of the settings form), beta versions
+- [Migrating](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/migrating.md) – from `homebridge-tahoma`, step by step
 - [Troubleshooting](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/troubleshooting.md) – common problems, debug log, reporting a problem
+- [Compatibility and security](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/security.md) – checks, release chain, encryption, certificate of the gateway
+- [Privacy](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/privacy.md) – all connections, what is stored or sent
 - [Releasing](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/releasing.md) – for maintainers
 - [Development](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/development.md) – building, tests, rules for changes
 - [Changelog](CHANGELOG.md)
