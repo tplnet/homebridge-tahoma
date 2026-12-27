@@ -177,7 +177,16 @@ Energeasy Connect gateways (V2 or newer) are based on the same platform (Overkiz
 
 ## Supported devices
 
-Roller shutters, exterior and interior venetian blinds, adjustable slats, awnings, pergolas, screens, curtains, swinging shutters, windows and window handles, garage doors and gates, door locks, lights and on/off switches, sirens and alarms, heating (Somfy thermostats and valves, Atlantic io heaters and towel dryers), water heaters, ventilation, and sensors for temperature, humidity, light, air quality, smoke, water, rain, contact, occupancy and electricity consumption. Which of them are tested with real devices: see [Supported systems](#supported-systems).
+| | Devices |
+|---|---|
+| **Shutters and sun protection** | Roller shutters, swinging shutters, venetian blinds (interior and exterior), adjustable slats, awnings, pergolas, screens, curtains |
+| **Doors, gates and windows** | Garage doors, gates, door locks, windows, window handles |
+| **Light and switches** | Lights, on/off switches |
+| **Heating and climate** | Somfy thermostats and valves, Atlantic io heaters and towel dryers, water heaters, ventilation |
+| **Security** | Alarm systems, sirens, smoke, contact and occupancy sensors |
+| **Other sensors** | Temperature, humidity, light, air quality, water, rain, electricity consumption |
+
+Which of them are tested with real devices: see [Supported systems](#supported-systems).
 
 A device type that is not supported shows up in the log as *"… not supported"*. Please [open an issue](https://github.com/tplnet/homebridge-tahoma/issues) with that log line and the device's widget name.
 
