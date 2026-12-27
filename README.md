@@ -71,13 +71,12 @@ Control your **Somfy TaHoma** devices – roller shutters, blinds, awnings, gate
 
 ### Supported systems
 
-The focus is on **Somfy TaHoma**. Other devices and gateways get limited support where they appear compatible:
+The focus is on **Somfy TaHoma**.
 
-| | What | Meaning |
-|---|---|---|
-| **Supported** | Somfy TaHoma with the local API or the Somfy cloud | Developed for it and tested in the maintainer's home (local API with roller shutters, awnings, garage door and lights) |
-| **Limited support** | Devices of other brands on such a gateway (e.g. Atlantic heating and water heaters, Velux, Profalux), and all device types the maintainer does not have; [Rexel Energeasy Connect](#rexel-energeasy-connect-limited-support) with the local API | Expected to work, tested with simulated devices at most. Errors are fixed as far as possible with your logs |
-| **Not available** | The clouds of Atlantic / Thermor / Sauter **Cozytouch**, Hitachi **Hi Kumo**, **Flexom** and Rexel **Energeasy** | The plugin does not connect to them: it logs an error and does nothing, your accessories are kept. Support would be possible in theory, as they use the same platform (Overkiz), but only with your help: somebody with such an account and devices who contributes and tests. If you would like to, please [open an issue](https://github.com/tplnet/homebridge-tahoma/issues) |
+- **Supported:** Somfy TaHoma with the local API or the Somfy cloud. Developed for it and tested in the maintainer's home (local API with roller shutters, awnings, garage door and lights).
+- **Limited support:** [Rexel Energeasy Connect](#rexel-energeasy-connect-limited-support) with the local API, devices of other brands on such a gateway (e.g. Atlantic heating and water heaters, Velux, Profalux), and all device types the maintainer does not have. Expected to work, but tested with simulated devices at most; errors are fixed as far as possible with your logs.
+  - **Not available:** the clouds of Cozytouch (Atlantic, Thermor, Sauter), Hi Kumo (Hitachi), Flexom and Energeasy (Rexel). The plugin does not connect to them.
+  - Extensions are only possible with your help: somebody with such an account or devices who contributes and tests. [Open an issue](https://github.com/tplnet/homebridge-tahoma/issues) if you would like to.
 
 ## Installation
 
