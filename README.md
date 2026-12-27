@@ -22,6 +22,7 @@ Control your **Somfy TaHoma** devices – roller shutters, blinds, awnings, gate
 - **Guided setup** in the plugin settings, your devices as cards, token and password stored encrypted
 - **Up to three gateways** in one installation, and a [second home](#several-gateways-and-homes)
 - **Limited support** for Rexel Energeasy Connect and compatible devices of other brands, e.g. Atlantic, Velux, Profalux – see [Supported systems](#supported-systems)
+- **Your help is welcome**, also without programming: tell us what works, test a beta – see [Contributing](#contributing)
 
 > **Drop-in replacement** for [dubocr/homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma) by Romain Duboc, maintained independently: your configuration and accessories in Apple Home are kept – see [Migrating](#migrating-from-homebridge-tahoma). What is new: [CHANGELOG.md](CHANGELOG.md).
 
