@@ -18,17 +18,12 @@ Package: [`@tplnet/homebridge-tahoma`](https://www.npmjs.com/package/@tplnet/hom
 
 Control your **Somfy TaHoma** devices – roller shutters, blinds, awnings, gates, garage doors, lights, heating, alarms, sensors – with **Apple Home** and Siri, through [Homebridge](https://homebridge.io).
 
-*What is Homebridge?* A free, open-source program that runs at home (e.g. on a Raspberry Pi or a NAS) and brings devices without built-in Apple Home support into the Home app. This plugin connects it to your Somfy TaHoma gateway.
+- **Local API** of your TaHoma gateway (recommended, works without internet) or the **Somfy cloud**
+- **Guided setup** in the plugin settings, your devices as cards, token and password stored encrypted
+- **Up to three gateways** in one installation, and a [second home](#several-gateways-and-homes)
+- **Limited support** for Rexel Energeasy Connect and compatible devices of other brands, e.g. Atlantic, Velux, Profalux – see [Supported systems](#supported-systems)
 
-For **Somfy TaHoma** / TaHoma Switch / Connexoon – via the **local API** of your TaHoma gateway or via the Somfy cloud. **Rexel Energeasy Connect** (V2 or newer) works via the local API, with [limited support](#rexel-energeasy-connect-limited-support). Compatible devices of other brands on such a gateway (e.g. Atlantic, Velux, Profalux) get limited support as well. Other Overkiz based services (Cozytouch, Hi Kumo, Flexom, Energeasy cloud): see [Supported systems](#supported-systems).
-
-> Based on [dubocr/homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma) by Romain Duboc, maintained independently. Since version 3 the API client is built in (derived from [dubocr/overkiz-client](https://github.com/dubocr/overkiz-client)); it uses only Node.js built-ins and one small package for the gateway search.
-> It is a **drop-in replacement**: the platform name stays `Tahoma`, so your configuration and your accessories in Apple Home are kept – see [Migrating](#migrating-from-homebridge-tahoma).
-> Changes compared to the original: [CHANGELOG.md](CHANGELOG.md).
-
-> **New in version 3.2:** **new plugin settings** that guide you through the connection and show your devices as cards (3.2.3), the **token and password are stored encrypted** in `config.json`, and the **connection is bound to your gateway** also when it is given by its IP address – see [Compatibility and security](#compatibility-and-security).
->
-> **Version 3.1:** support for the **TaHoma 2.8 update with up to three gateways** in one installation – all devices in one configuration and one bridge – and for a **second home**, e.g. a holiday home with its own Somfy account, managed in the same plugin settings. See [Several gateways and homes](#several-gateways-and-homes).
+> **Drop-in replacement** for [dubocr/homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma) by Romain Duboc, maintained independently: your configuration and accessories in Apple Home are kept – see [Migrating](#migrating-from-homebridge-tahoma). What is new: [CHANGELOG.md](CHANGELOG.md).
 
 <table>
   <tr>
