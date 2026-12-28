@@ -9,6 +9,10 @@ test
 
 # eslint
 .eslintrc
+eslint.config.mjs
+
+# GitHub workflows and issue templates
+.github
 
 # typescript
 tsconfig.json
