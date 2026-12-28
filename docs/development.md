@@ -23,6 +23,7 @@ Publishing a new version: see [releasing.md](releasing.md).
 - `src/overkiz/`: client for the local API and the Somfy cloud
 - `src/mappers/`: one class per kind of device, chosen by widget and UI class (`src/mapperLoader.ts`)
 - `homebridge-ui/`: plugin settings. Functions without DOM access are in `public/setup.js` and are tested. A new option for single devices needs an entry in `public/options.js`
+- `test/random-values.js`: rules that must hold for any input (names, lists, gateway PINs in the log, encryption), checked with random values
 - `test/mappers.mjs`: device types with the real HAP library. Please add a case for each change to a mapper
 
 ## Rules for changes

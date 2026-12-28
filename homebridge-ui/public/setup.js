@@ -318,7 +318,17 @@ export function deviceReportUrl(device) {
 }
 
 const QUOTES = /^["'\u201C\u201D\u201E\u2018\u2019\u201A]+|["'\u201C\u201D\u201E\u2018\u2019\u201A]+$/g;
-const cleanName = (value) => String(value).trim().replace(QUOTES, '').trim();
+
+/** Without surrounding quotes and spaces, also nested ones (same as in src/configList.ts) */
+function cleanName(value) {
+    let previous;
+    let result = String(value).trim();
+    do {
+        previous = result;
+        result = result.replace(QUOTES, '').trim();
+    } while (result !== previous);
+    return result;
+}
 
 /** Entries of `exclude` like the plugin reads them (one name per entry, "a, b" and quotes accepted) */
 export function excludeNames(config) {
@@ -355,12 +365,21 @@ export function hiddenBy(config, device) {
 export function setDeviceHidden(config, device, hidden) {
     const list = Array.isArray(config?.exclude) ? config.exclude.filter((entry) => typeof entry === 'string') : [];
     if (hidden) {
-        return hiddenBy(config, device) ? config : { ...config, exclude: [...list, device.label] };
+        if (hiddenBy(config, device)) {
+            return config;
+        }
+        const byLabel = { ...config, exclude: [...list, device.label] };
+        // a device without a name (or e.g. only quotes) is hidden by the name it has in Apple Home
+        return hiddenBy(byLabel, device) ? byLabel : { ...config, exclude: [...list, device.name] };
     }
-    const own = new Set([device.label, device.name].filter(Boolean));
+    const own = new Set([device.label, cleanName(device.label ?? ''), device.name].filter(Boolean));
     const kept = list.flatMap((entry) => {
+        // the whole entry first: the name of a device may contain a comma
+        if (own.has(cleanName(entry))) {
+            return [];
+        }
         if (!entry.includes(',')) {
-            return own.has(cleanName(entry)) ? [] : [entry];
+            return [entry];
         }
         // an entry with several names: keep the other names
         const rest = entry.split(',').map(cleanName).filter((name) => name !== '' && !own.has(name));
