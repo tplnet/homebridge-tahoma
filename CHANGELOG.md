@@ -1,3 +1,21 @@
+## 3.2.5-beta.1 (2026-12-28)
+
+### Added
+
+- **Signed releases:** the package and its signed build provenance are attached to the GitHub release, so that everyone can check that it was built from this repository. How to: [docs/security.md](https://github.com/tplnet/homebridge-tahoma/blob/main/docs/security.md)
+
+### Changed
+
+- **Description of the plugin and note in the settings:** they name the brands with limited support (Rexel Energeasy Connect, Atlantic, Velux, Profalux)
+- **Shorter README**, details moved to `docs/`. The device report on GitHub can also be used for devices that work
+- For contributors: tests with random values, `npm run lint` also checks the plugin settings, CI shows the test coverage
+
+### Fixed
+
+- **Plugin settings: a device with a comma in its name (e.g. *Bath, left*) is shown again completely.** After hiding it and showing it again, the parts of its name (*Bath*, *left*) stayed in the list of hidden devices and could hide another device with that name
+- **Plugin settings: devices without a name can be hidden**
+- **Plugin settings: hidden devices entered with several quotes** are shown the same way as the plugin reads them
+
 ## 3.2.4 (2026-12-26)
 
 Many fixes, above all for the Somfy cloud, for movements that are changed or stopped on the way, and for homes with several gateways. Updating is recommended, especially with the Somfy cloud. Your configuration stays as it is. Tested as 3.2.4-beta.1 to beta.6 in a separate test Homebridge (local API, Somfy cloud, new installation) and in the maintainer's live system (24 devices: roller shutters, awnings, lights, garage door). Heating, water heating, sensors, blinds, alarm systems and devices without position feedback (RTS) are tested with simulated devices only.
