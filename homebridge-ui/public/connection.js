@@ -4,7 +4,8 @@
 import {
     CLOUD_SERVICES, serviceOf, serviceLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, removeGateway, moveGateway, tokenOf, setToken,
     switchAccess, setAccount, missingSettings, withGatewayPins, combineDevices, describeDevices, describeGatewayError, hiddenBy, setDeviceHidden, deviceReportUrl,
-    deviceGroups, describeGroup,    isGatewayAddress,
+    deviceGroups, describeGroup, isGatewayAddress,
+    connectionHeading,
 } from './setup.js';
 import { deviceEntries } from './options.js';
 import { h, button, section, tile, pill, toggle, secretField, createDraw } from './dom.js';
@@ -491,7 +492,6 @@ export function createConnectionPage(root, host) {
             }
         };
         return [section('Connection', rows, h('div', { class: 'd-flex flex-wrap gap-2 mt-3' },
-            local() && button('Test again', 'btn-outline-primary', testAll, connectionState() === 'checking'),
             local() && button('Add another gateway', 'btn-outline-primary', () => edit(true)),
             button('Change connection', 'btn-outline-primary', () => edit(false)))),
         deviceList()];
@@ -508,16 +508,13 @@ export function createConnectionPage(root, host) {
             button('Add a second home', 'btn-outline-primary', host.addHome));
     }
 
-    function title() {
+    /** Heading above the tab, with the button to test the connection again */
+    function head() {
         const state = connectionState();
-        const name = host.homes() > 1 ? ': ' + (host.config().name ?? '') : '';
-        if (view.adding) {
-            return 'Add another gateway' + name;
-        }
-        if (!view.overview) {
-            return 'Connect your TaHoma' + name;
-        }
-        return { ok: 'Your TaHoma is connected', checking: 'Checking the connection …', failed: 'No connection to your TaHoma' }[state] ?? 'Your TaHoma is set up';
+        return {
+            ...connectionHeading(host.config(), { state, step: view.adding ? 'add' : view.overview ? 'overview' : 'connect', devices: local() ? devices() : [], homes: host.homes() }),
+            test: view.overview && local() ? { run: testAll, disabled: state === 'checking' } : undefined,
+        };
     }
 
     function paint() {
@@ -530,7 +527,7 @@ export function createConnectionPage(root, host) {
         ];
         const ready = connected();
         host.changed?.();
-        return [h('h1', { class: 'h4' }, title()), path(), ...content.filter(Boolean),
+        return [path(), ...content.filter(Boolean),
             ready && host.unsaved() ? h('div', { class: 'message', role: 'status' },
                 'Ready. Click Save below and restart Homebridge when asked.') : '',
             view.overview && host.homes() === 1 ? secondHome() : '',
@@ -544,6 +541,7 @@ export function createConnectionPage(root, host) {
 
     return {
         draw,
+        head,
         /** True once the connection of the shown configuration has been tested successfully */
         connected,
         /** Devices of the shown configuration, as far as its gateways have been tested (local API) */

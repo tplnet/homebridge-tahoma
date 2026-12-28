@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, missingSettings, describeGatewayError, describeDevices, combineDevices, isGatewayAddress, tokenOf, setToken,
     removeGateway, moveGateway, switchAccess, setAccount,
     newConfigName, addConfiguration, removeAt, configProblems, isUntouched, deviceGroups, describeGroup, hiddenBy, setDeviceHidden, withRemovedKeys, duplicateDeviceKeys, withGatewayPins,
-    deviceReportUrl } =
+    deviceReportUrl, connectionHeading, settingsHeading } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
 
 const { kindChoices, optionsFor, kindOfEntry, setDeviceOption, withDeviceEntries, inheritedOptions, summarizeEntry, entryChoices, parseLowSpeed, toggleZone, numberProblem, addName } =
@@ -286,6 +286,23 @@ check('numbers: empty uses the default, limits and whole numbers are checked', (
 check('names are added once', () => {
     assert.deepEqual(addName(['io'], ' io '), ['io']);
     assert.deepEqual(addName(undefined, ' Garage '), ['Garage']);
+});
+check('heading above both tabs', () => {
+    const local = { name: 'TaHoma', service: 'local', exclude: ['Office'] };
+    const devices = ['Kitchen', 'Office', 'Hall'].map((label, index) => ({ label, name: label, uiClass: 'RollerShutter', supported: index < 2 }));
+    const line = (config, options) => Object.values(connectionHeading(config, options)).join(' | ');
+    assert.equal(line(local, { state: 'ok', step: 'overview', devices }), 'Your TaHoma is connected | 1 of 3 devices in Apple Home');
+    assert.equal(line(local, { state: 'ok', step: 'overview', devices: devices.slice(0, 1) }), 'Your TaHoma is connected | 1 of 1 device in Apple Home');
+    assert.equal(line(local, { state: 'checking', step: 'overview', devices }), 'Checking the connection … | Local API');
+    assert.equal(line(local, { state: 'failed', step: 'overview' }), 'No connection to your TaHoma | Check the gateway and its token below');
+    assert.equal(line(local, { state: 'ok', step: 'add', devices }), 'Add another gateway | Up to three gateways in one home');
+    assert.equal(line({}, { state: '', step: 'connect' }), 'Connect your TaHoma | Somfy TaHoma devices in Apple Home');
+    const cloud = { name: 'Holiday home', service: 'somfy_europe' };
+    assert.equal(line(cloud, { state: '', step: 'overview' }), 'Your TaHoma is set up | Somfy cloud (Europe)');
+    assert.equal(line(cloud, { state: 'failed', step: 'overview' }), 'No connection to your TaHoma | Check your Somfy account below');
+    assert.equal(line(cloud, { state: 'ok', step: 'overview', homes: 2 }), 'Your TaHoma is connected | Holiday home · Somfy cloud (Europe)');
+    assert.deepEqual(settingsHeading(local), { title: 'Homebridge Somfy TaHoma', details: 'Shutters, awnings, gates, lights and heating in Apple Home' });
+    assert.match(settingsHeading(cloud, 2).details, /^Holiday home · Shutters/);
 });
 
 process.exit(failed ? 1 : 0);

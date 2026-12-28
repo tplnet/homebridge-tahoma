@@ -1,3 +1,10 @@
+## 3.2.5-beta.2 (2026-12-28)
+
+### Changed
+
+- **Plugin settings: both tabs start with the same heading.** It shows the plugin icon, the state of the connection and how many devices appear in Apple Home, on the *Settings* tab the name of the plugin. The button *Test again* moved there
+- Smaller npm package: without the workflows and issue templates of the GitHub repository
+
 ## 3.2.5-beta.1 (2026-12-28)
 
 ### Added

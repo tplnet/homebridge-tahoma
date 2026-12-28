@@ -24,6 +24,44 @@ export function serviceLabel(config) {
     return SERVICE_LABELS[serviceOf(config)] ?? serviceOf(config);
 }
 
+/**
+ * Heading of the Connection tab: title and a line below it. `state` of the connection: 'ok', 'checking', 'failed' or ''
+ * (not tested); `step`: 'overview', 'connect' (guided connection) or 'add' (another gateway).
+ */
+export function connectionHeading(config, { state, step, devices = [], homes = 1 }) {
+    const local = serviceOf(config) === 'local';
+    const heading = () => {
+        if (step === 'add') {
+            return ['Add another gateway', 'Up to three gateways in one home'];
+        }
+        if (step === 'connect') {
+            return ['Connect your TaHoma', 'Somfy TaHoma devices in Apple Home'];
+        }
+        if (state === 'checking') {
+            return ['Checking the connection …', serviceLabel(config)];
+        }
+        if (state === 'failed') {
+            return ['No connection to your TaHoma', local ? 'Check the gateway and its token below' : 'Check your Somfy account below'];
+        }
+        const shown = devices.filter((device) => device.supported !== false && !hiddenBy(config, device)).length;
+        return [state === 'ok' ? 'Your TaHoma is connected' : 'Your TaHoma is set up', devices.length > 0
+            ? shown + ' of ' + devices.length + (devices.length === 1 ? ' device' : ' devices') + ' in Apple Home' : serviceLabel(config)];
+    };
+    const [title, details] = heading();
+    return { title, details: homePrefix(config, homes) + details };
+}
+
+/** Heading of the Settings tab: the plugin */
+export function settingsHeading(config, homes = 1) {
+    return { title: 'Homebridge Somfy TaHoma', details: homePrefix(config, homes) + 'Shutters, awnings, gates, lights and heating in Apple Home' };
+}
+
+/** With several homes the line below the title starts with the name of the home */
+function homePrefix(config, homes) {
+    const name = String(config?.name ?? '').trim();
+    return homes > 1 && name !== '' ? name + ' · ' : '';
+}
+
 /** Name of a configuration in the selection; `pending`: added on this page, local API or Somfy cloud not chosen yet */
 export function configLabel(config, index, pending = false) {
     const name = typeof config?.name === 'string' && config.name.trim() !== '' ? config.name.trim() : 'Configuration ' + (index + 1);
