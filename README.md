@@ -201,7 +201,7 @@ Common problems and what to do – gateway not found, certificate errors, `429 Q
 - **Malware scan:** all dependencies and the package itself, weekly and before every release ([workflow](https://github.com/tplnet/homebridge-tahoma/actions/workflows/malware.yml)).
 - **Up-to-date dependencies:** weekly updates by Dependabot, each with all checks.
 - **Code analysis:** [CodeQL](https://github.com/tplnet/homebridge-tahoma/actions/workflows/codeql.yml) on every change, security practices rated by [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/tplnet/homebridge-tahoma).
-- **Protected releases:** published with provenance, and only after the maintainer approves them.
+- **Protected releases:** signed, published with provenance, and only after the maintainer approves them.
 - **Token and password encrypted** in `config.json` when saved in the plugin settings.
 - **Only your gateway** (local API): the plugin checks the certificate, with the gateway PIN another device in the network cannot pose as your gateway.
 

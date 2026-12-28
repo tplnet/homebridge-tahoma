@@ -62,6 +62,9 @@ if (withChecks) {
     if (pkg.engines?.homebridge) {
         checks.push(`Supports Homebridge \`${pkg.engines.homebridge}\``);
     }
+    if (process.env.PROVENANCE) {
+        checks.push('Signed build provenance: the package below was built from this version by the publish workflow (`gh attestation verify`)');
+    }
     parts.push(`### Checked for this release\n\n${checks.map((check) => `- ${check}`).join('\n')}`);
 }
 if (!withChecks && keepChecksFrom && existsSync(keepChecksFrom)) {
