@@ -97,6 +97,21 @@ export function inheritedOptions(config, entry, devices) {
     return result;
 }
 
+/** Whether the debug log of a single device is on, from its own entry or that of its type, combined like in the plugin */
+export function debugOf(config, device) {
+    const entries = deviceEntries(config);
+    const value = [...typesOf(device), ...namesOf(device), device.id]
+        .map((key) => entries.findLast((entry) => text(entry.key) === key)?.debug)
+        .findLast((debug) => debug !== undefined);
+    return value === true;
+}
+
+/** The same for an entry: a device, all devices of a type, or a name without a known device */
+export function debugOfEntry(config, entry, devices) {
+    const { devices: [device], byType } = devicesOfEntry(entry, devices);
+    return device && !byType ? debugOf(config, device) : entry?.debug === true;
+}
+
 function kindOfType(type) {
     if (Object.hasOwn(KIND_OF_CLASS, type)) {
         return KIND_OF_CLASS[type];
@@ -161,12 +176,13 @@ const SUMMARY = {
     debug: () => 'debug log',
 };
 
-/** What an entry changes, in a few words */
+/** What an entry changes, in a few words; '' if that is only the debug log, which has a label of its own (debugNote) */
 export function summarizeEntry(entry) {
-    const set = KNOWN.filter((option) => isSet(entry?.[option]) || entry?.[option] === false)
+    const debug = entry?.debug === true;
+    const set = KNOWN.filter((option) => (isSet(entry?.[option]) || entry?.[option] === false) && !(debug && option === 'debug'))
         .map((option) => entry[option] === false ? SUMMARY[option](true) + ' off' : SUMMARY[option](entry[option]));
     const others = Object.keys(entry ?? {}).filter((key) => key !== 'key' && !KNOWN.includes(key));
-    return [...set, ...others].join(', ') || 'nothing set yet';
+    return [...set, ...others].join(', ') || (debug ? '' : 'nothing set yet');
 }
 
 /** Devices and types that can still get an entry of their own */

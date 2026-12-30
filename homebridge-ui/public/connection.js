@@ -7,8 +7,8 @@ import {
     deviceGroups, describeGroup, isGatewayAddress,
     connectionHeading,
 } from './setup.js';
-import { deviceEntries } from './options.js';
-import { h, button, section, tile, pill, toggle, secretField, createDraw } from './dom.js';
+import { deviceEntries, debugOf } from './options.js';
+import { h, button, section, tile, pill, debugNote, toggle, secretField, createDraw } from './dom.js';
 
 const TOKEN_DELAY = 700;
 const MIN_TOKEN = 10;
@@ -431,11 +431,13 @@ export function createConnectionPage(root, host) {
     function deviceGroup(config, { uiClass, label, devices: members }) {
         const id = 'tahoma-group-' + uiClass;
         const open = view.open[id] === true;
+        // opened: shown at the device itself
+        const debug = !open && members.some((device) => !hiddenBy(config, device) && debugOf(config, device));
         return h('li', { class: 'card-row column' + (open ? ' open' : '') },
             h('button', { type: 'button', class: 'head', id, 'aria-expanded': String(open), onclick: () => {
                 view.open[id] = !open;
                 draw();
-            } }, tile(uiClass), h('span', { class: 'info' }, h('h3', {}, label), h('span', { class: 'sub' }, describeGroup(members, config))),
+            } }, tile(uiClass), h('span', { class: 'info' }, h('h3', {}, label), h('span', { class: 'sub' }, describeGroup(members, config)), debug && debugNote()),
             h('span', { class: 'chevron', 'aria-hidden': 'true' })),
             open && h('ul', { class: 'cards members' }, members.map((device) => deviceCard(config, device))));
     }
@@ -455,7 +457,9 @@ export function createConnectionPage(root, host) {
                     device.widget !== device.uiClass && h('span', { class: 'model' }, ' · ' + device.widget)),
                 device.label !== device.name && h('div', { class: 'sub' }, 'TaHoma app: ' + device.label),
                 unsupported && h('div', { class: 'sub' }, 'No function in Apple Home. ',
-                    h('a', { href: deviceReportUrl(device), target: '_blank', rel: 'noopener noreferrer' }, 'Report this device'))),
+                    h('a', { href: deviceReportUrl(device), target: '_blank', rel: 'noopener noreferrer' }, 'Report this device')),
+                // nothing is logged for a hidden device
+                !hidden && debugOf(config, device) && debugNote()),
             h('div', { class: 'actions' },
                 !hidden && button('Edit', 'btn-outline-primary', () => host.editDevice(own?.key ?? device.label)),
                 // hidden by a type or protocol (affects several devices): changed in the settings instead

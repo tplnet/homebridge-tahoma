@@ -81,6 +81,8 @@
   #tahoma .pill.bad { color: var(--bad); }
   #tahoma .pill.warn { color: var(--warn); }
   #tahoma .pill.own { color: var(--accent); }
+  #tahoma .debug-on { display: block; margin-top: 5px; }
+  #tahoma summary .pill { margin-left: 10px; vertical-align: middle; }
   #tahoma h2 + p { margin-top: -0.35rem; }
   #tahoma .message { margin: 1rem 0 0; padding: 12px 14px; border-radius: 12px; font-size: 0.875rem; line-height: 1.5; color: var(--ok); background: color-mix(in srgb, currentColor 12%, transparent); }
   #tahoma .message.warn { color: var(--warn); }
@@ -178,7 +180,7 @@
     #tahoma .card-row:not(.column) { gap: 10px 12px; padding: 10px 12px; }
     #tahoma .info { flex-basis: 110px; }
     #tahoma .model { display: none; }
-    #tahoma .head .pill { display: none; }
+    #tahoma .head > .pill { display: none; }
   }
 </style>
 

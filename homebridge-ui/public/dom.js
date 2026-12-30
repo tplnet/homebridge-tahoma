@@ -62,6 +62,9 @@ export const tile = (name) => h('span', { class: 'tile' }, icon(ICONS[name] ? na
 /** Status as a coloured label: '' (grey), 'ok', 'bad', 'warn' or 'own' (accent) */
 export const pill = (label, kind = '') => h('span', { class: 'pill ' + kind }, label);
 
+/** Reminder that the debug log of a device is on, in a line of its own */
+export const debugNote = () => h('span', { class: 'debug-on' }, pill('Debug log on', 'bad'));
+
 /**
  * Field for a token or password: hidden, an eye button shows it. `shown` (a Set of field IDs) keeps that while the page
  * is drawn again. `what`: name of the value for the button; `props` like for h().

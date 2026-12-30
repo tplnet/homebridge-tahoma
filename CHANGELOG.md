@@ -1,3 +1,9 @@
+## 3.2.5-beta.3 (2026-12-30)
+
+### Added
+
+- **Plugin settings: a red label *Debug log on* as a reminder.** It appears as soon as the debug log is switched on for a device or a device type, on the *Settings* tab and at the device in the *Connection* tab, also at a closed group. If the debug log is on for all devices, the label is next to *Advanced*
+
 ## 3.2.5-beta.2 (2026-12-28)
 
 ### Changed

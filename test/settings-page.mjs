@@ -12,7 +12,7 @@ const { configLabel, gatewaysOf, isUsed, applyGateway, addAdditionalGateway, mis
     deviceReportUrl, connectionHeading, settingsHeading } =
     await import(path.join(root, 'homebridge-ui/public/setup.js'));
 
-const { kindChoices, optionsFor, kindOfEntry, setDeviceOption, withDeviceEntries, inheritedOptions, summarizeEntry, entryChoices, parseLowSpeed, toggleZone, numberProblem, addName } =
+const { kindChoices, optionsFor, kindOfEntry, setDeviceOption, withDeviceEntries, inheritedOptions, debugOf, debugOfEntry, summarizeEntry, entryChoices, parseLowSpeed, toggleZone, numberProblem, addName } =
     await import(path.join(root, 'homebridge-ui/public/options.js'));
 
 let failed = 0;
@@ -282,6 +282,36 @@ check('numbers: empty uses the default, limits and whole numbers are checked', (
     assert.equal(numberProblem('101', { maximum: 100 }), 'At most 100.');
     assert.equal(numberProblem('1.5', { integer: true }), 'Enter a whole number.');
     assert.equal(numberProblem('19.5', {}), undefined);
+});
+check('debug log of a device: on, off, not set, by type, own entry first', () => {
+    const [kitchen, bath] = ['Kitchen', 'Bath'].map((label, index) => ({ id: 'id' + index, label, name: label, uiClass: 'RollerShutter', widget: 'PositionableRollerShutter' }));
+    const on = (...devicesConfig) => [kitchen, bath].map((device) => debugOf({ devicesConfig }, device));
+    assert.deepEqual([kitchen, bath].map((device) => debugOf({}, device)), [false, false]);
+    assert.deepEqual(on({ key: 'Kitchen', debug: true }), [true, false]);
+    assert.deepEqual(on({ key: 'Kitchen', debug: false }, { key: 'Bath', reverse: true }), [false, false]);
+    assert.deepEqual(on({ key: ' RollerShutter ', debug: true }), [true, true]);
+    assert.deepEqual(on({ key: 'Bath', debug: false }, { key: 'RollerShutter', debug: true }), [true, false]);
+    assert.deepEqual(on({ key: 'RollerShutter', debug: true }, { key: 'PositionableRollerShutter', debug: false }), [false, false]);
+    assert.deepEqual(on({ key: 'id1', debug: true }), [false, true]);
+    assert.deepEqual(on({ key: 'Kitchen', debug: true }, { key: 'Kitchen', reverse: true }), [false, false], 'the plugin only uses the last entry');
+    assert.deepEqual(on({ key: 'Kitchen', debug: 'true' }), [false, false], 'like the plugin');
+    // the debug log for all devices is shown at "Advanced"
+    assert.equal(debugOf({ debug: true }, kitchen), false);
+});
+check('debug log of an entry: device, type, unknown name', () => {
+    const devices = [{ id: 'id0', label: 'Kitchen', name: 'Kitchen', uiClass: 'RollerShutter', widget: 'PositionableRollerShutter' }];
+    const type = { key: 'RollerShutter', debug: true };
+    const own = { key: 'Kitchen', reverse: true };
+    assert.equal(debugOfEntry({ devicesConfig: [type, own] }, type, devices), true);
+    assert.equal(debugOfEntry({ devicesConfig: [type, own] }, own, devices), true);
+    assert.equal(debugOfEntry({ devicesConfig: [type, { ...own, debug: false }] }, { ...own, debug: false }, devices), false);
+    assert.equal(debugOfEntry({ devicesConfig: [own] }, own, devices), false);
+    assert.equal(debugOfEntry({}, { key: 'Shed', debug: true }, []), true);
+    assert.equal(debugOfEntry({}, { key: 'Shed' }, []), false);
+    // the label replaces the grey text
+    assert.equal(summarizeEntry({ key: 'Kitchen', debug: true }), '');
+    assert.equal(summarizeEntry({ key: 'Kitchen', debug: true, reverse: true }), 'reversed');
+    assert.equal(summarizeEntry({ key: 'Kitchen', debug: false }), 'debug log off');
 });
 check('names are added once', () => {
     assert.deepEqual(addName(['io'], ' io '), ['io']);

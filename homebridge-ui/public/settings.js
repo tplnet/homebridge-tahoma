@@ -4,9 +4,9 @@
 import { serviceOf, serviceLabel, gatewaysOf, hiddenBy } from './setup.js';
 import {
     kindChoices, deviceEntries, withDeviceEntries, setDeviceOption, inheritedOptions, devicesOfEntry, kindOfEntry, optionsFor, summarizeEntry, entryChoices,
-    parseLowSpeed, parseZones, toggleZone, numberProblem, addName,
+    debugOfEntry, parseLowSpeed, parseZones, toggleZone, numberProblem, addName,
 } from './options.js';
-import { h, button, section, tile, pill, toggle, createDraw } from './dom.js';
+import { h, button, section, tile, pill, debugNote, toggle, createDraw } from './dom.js';
 
 const OPTIONS = {
     reverse: { type: 'switch', label: 'Reverse direction', hint: 'Swap open and close, e.g. after a wrong installation.' },
@@ -141,7 +141,7 @@ export function createSettingsPage(root, host) {
         };
         switch (option.type) {
             case 'switch':
-                return switchRow(id, option.label, option.hint, value, (on) => change(on));
+                return switchRow(id, option.label, option.hint, value, (on) => change(on, name === 'debug'));
             case 'number':
                 return numberRow(id, option.label, option.hint, { value: entry[name], unit: option.unit, placeholder: String(inherited?.value ?? option.placeholder), limits: limitsOf(name),
                     onvalue: change });
@@ -230,7 +230,8 @@ export function createSettingsPage(root, host) {
                 state.noFeedback = undefined;
                 draw();
             } }, tile(devices[0]?.uiClass ?? iconOf[state.kinds[index] ?? kindOfEntry(entry, [])] ?? ''),
-            h('span', { class: 'info' }, h('h3', {}, entry.key), h('span', { class: 'sub' }, [about, open ? undefined : summarizeEntry(entry)].filter(Boolean).join(' · '))),
+            h('span', { class: 'info' }, h('h3', {}, entry.key), h('span', { class: 'sub' }, [about, open ? undefined : summarizeEntry(entry)].filter(Boolean).join(' · ')),
+                debugOfEntry(host.config(), entry, host.devices()) && debugNote()),
             byType && pill('Type', 'own'), h('span', { class: 'chevron', 'aria-hidden': 'true' })),
             open && entryBody(entry, index));
     }
@@ -365,7 +366,7 @@ export function createSettingsPage(root, host) {
         const limits = (key) => host.properties[key] ?? {};
         const element = h('details', { open: state.advanced }, h('summary', { onclick: () => {
             state.advanced = !element.open;
-        } }, h('h2', {}, 'Advanced')), h('p', { class: 'text-muted mt-2' }, 'The defaults suit most installations.'),
+        } }, h('h2', {}, 'Advanced'), config.debug === true && pill('Debug log on', 'bad')), h('p', { class: 'text-muted mt-2' }, 'The defaults suit most installations.'),
         h('div', { class: 'group-card' }, numberRow('tahoma-polling', 'Ask for changes every', 'Changes made with a remote control or the TaHoma app appear in Apple Home after this time.'
             + (cloud ? ' Somfy cloud: 10 to 60 seconds.' : ''),
         { value: config.pollingPeriod, unit: 's', placeholder: cloud ? '60' : '5', limits: cloud ? { ...limits('pollingPeriod'), minimum: 10, maximum: 60 } : limits('pollingPeriod'),
@@ -375,7 +376,10 @@ export function createSettingsPage(root, host) {
         { value: config.refreshPeriod, unit: 'min', placeholder: cloud ? '1440' : '5', limits: limits('refreshPeriod'), onvalue: (value) => set('refreshPeriod', value) }),
         !cloud && switchRow('tahoma-tls', 'Skip the certificate check', 'Only if the connection fails with a certificate error. Any device in your network could then pose as your gateway.',
             config.tlsInsecure, (on) => set('tlsInsecure', on || undefined)),
-        switchRow('tahoma-debug', 'Debug log', 'Logs commands, states and requests of all devices, for troubleshooting.', config.debug, (on) => set('debug', on || undefined))));
+        switchRow('tahoma-debug', 'Debug log', 'Logs commands, states and requests of all devices, for troubleshooting.', config.debug, (on) => {
+            set('debug', on || undefined);
+            draw();
+        })));
         return h('section', {}, element);
     }
 

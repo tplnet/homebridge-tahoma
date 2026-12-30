@@ -30,6 +30,8 @@ Nothing is changed until you click *Save*. The page connects only to your gatewa
 - **Scenarios** (Somfy cloud): none, all or only certain TaHoma scenarios as switches (`exposeScenarios`).
 - **Advanced:** update intervals, certificate check and debug log.
 
+While the debug log is on, a red label *Debug log on* reminds you to switch it off again: at the device and its type (also in the *Connection* tab), or next to *Advanced* if it is on for all devices.
+
 Settings that only exist in the JSON config stay as they are.
 
 <details>
