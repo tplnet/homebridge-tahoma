@@ -24,20 +24,13 @@ Control your **Somfy TaHoma** devices – roller shutters, blinds, awnings, gate
 - **Limited support** for Rexel Energeasy Connect and compatible devices of other brands, e.g. Atlantic, Velux, Profalux – see [Supported systems](#supported-systems)
 - **Your help is welcome**, also without programming: tell us what works, test a beta – see [Contributing](#contributing)
 
-> **Drop-in replacement** for [dubocr/homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma) by Romain Duboc, maintained independently: your configuration and accessories in Apple Home are kept – see [Migrating](#migrating-from-homebridge-tahoma). What is new: [CHANGELOG.md](CHANGELOG.md).
-
-<table>
-  <tr>
-    <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tplnet/homebridge-tahoma/main/docs/images/readme-connection.png" alt="Plugin settings, tab Connection: the TaHoma is connected, the devices are grouped by type"></td>
-    <td width="50%" valign="top"><img src="https://raw.githubusercontent.com/tplnet/homebridge-tahoma/main/docs/images/settings-form.png" alt="Plugin settings, tab Settings: settings for single devices and hidden devices"></td>
-  </tr>
-  <tr>
-    <td align="center"><b>Connection:</b> gateway, token and devices</td>
-    <td align="center"><b>Settings:</b> only what differs from the default</td>
-  </tr>
-</table>
+<p align="center">
+  <img src="https://raw.githubusercontent.com/tplnet/homebridge-tahoma/main/docs/images/settings-demo.gif" width="600" alt="Animation of the plugin settings with example devices: connecting the TaHoma with the local API and a token, switching off an awning for Apple Home, then setting the movement duration of a roller shutter without feedback">
+</p>
 
 > **Note:** Private hobby project, developed in spare time with the help of AI tools. Use at your own risk; support is best effort. See the [disclaimer](#disclaimer).
+
+> **Drop-in replacement** for [dubocr/homebridge-tahoma](https://github.com/dubocr/homebridge-tahoma) by Romain Duboc, maintained independently: your configuration and accessories in Apple Home are kept – see [Migrating](#migrating-from-homebridge-tahoma). What is new: [CHANGELOG.md](CHANGELOG.md).
 
 ## Contents
 
